@@ -1,0 +1,384 @@
+# Mi Gym — plan de construcción (v1)
+
+"Mi Gym" es un nombre provisorio; se cambia en `manifest.webmanifest` e `index.html`.
+
+## 1. Qué se construye
+
+Una app web instalable en el teléfono (PWA) para registrar entrenamientos de gimnasio.
+Un solo usuario, sin cuentas ni servidor: los datos viven en el teléfono y la app funciona sin conexión.
+
+Requisitos del dueño:
+
+1. Cargar los ejercicios de cada día de entrenamiento.
+2. Ver en imágenes cómo se hace bien cada ejercicio y cómo no.
+3. Registrar cada serie por separado. Cada serie tiene su propio peso y sus propias repeticiones
+   (ejemplo real: 8, 6 y 5 repeticiones con el mismo peso, o con pesos distintos), y la cantidad de
+   series puede cambiar de una semana a otra.
+4. Al volver al mismo ejercicio la semana siguiente, ver lo que hizo la vez anterior serie por serie
+   y saber si esta vez hizo más o menos series, repeticiones o peso.
+5. Ver el historial de todas las sesiones anteriores de un ejercicio.
+6. Instalarla en el teléfono como una app.
+
+## 2. Decisiones técnicas
+
+- HTML, CSS y JavaScript sin framework ni paso de compilación. Módulos ES nativos.
+  Se publica copiando la carpeta a cualquier hosting estático con HTTPS.
+- Todas las rutas son relativas (`./`), para que funcione también bajo una subcarpeta.
+- Datos en IndexedDB (con localStorage como respaldo). Copia de seguridad por exportar/importar JSON.
+- Interfaz en español rioplatense (voseo). Identificadores de código en inglés, comentarios en español.
+- Tema oscuro único, el mismo lenguaje visual del mockup (`design/mockup.dc.html`).
+- La rutina es semanal por día de la semana: cada día (lunes a domingo) tiene su lista de ejercicios
+  y se repite todas las semanas.
+- "La vez anterior" de un ejercicio es su última sesión con al menos una serie hecha antes de la
+  fecha que se está mirando. Normalmente es la semana pasada, pero puede ser otro día.
+- Solo cuentan las series marcadas como hechas. Las series sin marcar son un borrador.
+
+## 3. Archivos y dueños
+
+| Archivo | Dueño | Estado |
+|---|---|---|
+| `js/stats.js` | Agente Datos | Hecho. Se corrige solo si un test encuentra un error |
+| `js/state.js`, `js/store.js`, `tests/*.test.mjs` | Agente Datos | Por hacer |
+| `js/library.js` | Agente Biblioteca | Por hacer |
+| `js/routine.js` | Coordinador | La rutina del usuario, día por día. Se agregó después de la v1 (ver sección 4) |
+| `index.html`, `css/app.css`, `js/app.js` | Agente Interfaz | Por hacer |
+| `manifest.webmanifest`, `sw.js`, `serve.mjs`, `package.json`, `icons/*`, `fonts/*` | Agente PWA | Por hacer |
+| `design/mockup.dc.html` | Nadie | Referencia visual, no se edita ni se publica |
+
+Cada agente escribe solo sus archivos. Nadie usa git (el proyecto no es un repositorio).
+
+## 4. Modelo de datos
+
+```js
+state = {
+  v: 1,
+  exercises: {
+    [id]: {
+      id, name, group,          // group: uno de GROUPS
+      cues: string[],           // claves de la técnica ("así sí")
+      errors: string[],         // errores a evitar ("así no")
+      figure: string | null,    // clave de una figura incluida en library.js
+      photoOk: string | null,   // id de foto propia en el almacén de fotos
+      photoBad: string | null,
+      rest: number,             // segundos de descanso; 0 = sin temporizador. Por defecto 90
+      step: number,             // kg que suma o resta cada toque. Por defecto 2.5
+      custom: boolean           // true si lo creó el usuario
+    }
+  },
+  plan: { 1: [ids], 2: [ids], 3: [ids], 4: [ids], 5: [ids], 6: [ids], 7: [ids] },  // 1 = lunes … 7 = domingo
+  days: {                       // solo los días de la semana que tienen rutina cargada
+    [1..7]: {
+      name: string,             // "Push A + piernas pesadas"
+      rev: number,              // revisión de routine.js que se aplicó a ese día
+      targets: { [exerciseId]: { sets, min, max, zone: string, superset: string | null } }
+    }
+  },
+  log: { 'AAAA-MM-DD': { [exerciseId]: [ { kg: number, reps: number, done: boolean } ] } },
+  demo: boolean                 // true mientras se muestran datos de ejemplo
+}
+```
+
+### Rutina (`js/routine.js`)
+
+`ROUTINE = { [1..7]: { rev, name, items: [{ id, sets, reps: [min, max] | número, zone, superset }] } }`.
+Al abrir la app y cada vez que se reemplaza el estado (ejemplo, borrar todo, importar), `applyRoutine`
+carga los días cuyo `rev` no coincide con el guardado: pisa el plan, el nombre y los objetivos de
+ese día y deja los demás como están. Lo que el usuario edite después dentro de la app se respeta
+hasta que cambie el `rev` de ese día. El objetivo es por día de la semana y ejercicio, porque el
+mismo ejercicio puede tener otro rango de repeticiones otro día. `superset` es la letra del grupo:
+los ejercicios con la misma letra se muestran como A1, A2; el resto se numera 1, 2, 3.
+Los objetivos todavía no se editan desde la app.
+
+## 5. Contrato entre módulos
+
+Los nombres y las firmas de esta sección son obligatorios: los agentes trabajan en paralelo y cada
+uno programa contra este contrato.
+
+### `js/stats.js` (ya existe, leerlo)
+
+Fechas: `toISO, fromISO, isISO, addDays, weekday, mondayOf, daysBetween, dayName, dayShort, dayLetter,
+fmtDate, fmtDateLong, fmtDateTiny, fmtGap`.
+Números: `fmtNum, fmtInt, parseNum, fmtDiff, plural`.
+Sesiones: `doneSets, e1rm, sessionStats, compareStats, setDiff, history, previousSession, draftFrom,
+fmtSets, niceScale`.
+
+### `js/state.js` (lógica pura sobre `state`; sin DOM, sin almacenamiento, sin importar `library.js`)
+
+Todas las funciones que modifican lo hacen sobre el mismo objeto `state`. Guardar es tarea de quien llama.
+
+| Función | Qué hace |
+|---|---|
+| `freshState(baseExercises)` | Estado inicial: copia cada ejercicio base agregando `photoOk: null, photoBad: null, rest: 90, step: 2.5, custom: false`; plan vacío; log vacío; `demo: false` |
+| `migrate(state, baseExercises)` | Completa lo que falte (ejercicios base nuevos, campos, días del plan) y descarta objetivos mal formados. El nombre, el grupo y la figura de los ejercicios base siguen a la biblioteca. Idempotente. Devuelve `state` |
+| `demoState(todayIso, baseExercises)` | Estado con `demo: true`: plan lunes/miércoles/viernes y 8 semanas de historial hacia atrás desde el lunes de la semana de `todayIso`, sin registros en esa semana. Debe incluir series con repeticiones distintas, algunas con pesos distintos y semanas con más o menos series. Determinístico (sin azar) |
+| `dayExercises(state, date)` | Ids del plan de ese día de la semana, más los ejercicios con registro en esa fecha que no estén en el plan |
+| `getSets(state, date, exId)` | Series guardadas de ese día; si no hay, un borrador con `draftFrom(previousSession(...))`. Si el ejercicio nunca se hizo y ese día tiene objetivo, el borrador trae las series del objetivo con el máximo de repeticiones. No modifica `state` |
+| `applyRoutine(state, routine)` | Carga los días de `routine` que no estén aplicados con ese `rev`. Devuelve los días de la semana que cargó |
+| `dayTitle(state, weekday)` | Nombre del día en la rutina, o `''` |
+| `targetFor(state, date, exId)` | Objetivo del ejercicio para el día de la semana de `date`, o `null` |
+| `planLabels(state, weekday)` | `{ [exId]: '1' \| 'A1' … }` según el orden del plan y las superseries |
+| `hasStored(state, date, exId)` | `true` si hay series guardadas para esa fecha |
+| `ensureSets(state, date, exId)` | Guarda el borrador en `state.log` si hacía falta y devuelve el arreglo guardado |
+| `setField(state, date, exId, i, field, value)` | `field` es `'kg'` o `'reps'`. kg: mínimo 0, dos decimales. reps: entero, mínimo 1 |
+| `stepField(state, date, exId, i, field, dir)` | `dir` es `1` o `-1`. kg cambia de a `exercise.step`; reps de a 1. Mismos mínimos |
+| `toggleDone(state, date, exId, i)` | Marca o desmarca la serie. Devuelve el valor nuevo de `done` |
+| `addSet(state, date, exId, from)` | Agrega una serie sin marcar. Copia `from` (`{kg, reps}`) si viene; si no, la última serie |
+| `removeLastSet(state, date, exId)` | Quita la última serie. Siempre queda al menos una |
+| `togglePlan(state, weekday, exId)` | Agrega o quita el ejercicio del día. Devuelve `true` si quedó agregado |
+| `movePlan(state, weekday, exId, dir)` | Sube (`-1`) o baja (`1`) el ejercicio en la lista del día |
+| `addExercise(state, { name, group })` | Crea un ejercicio propio (`custom: true`, sin claves ni figura). Devuelve el id nuevo |
+| `updateExercise(state, exId, patch)` | Cambia `name, group, cues, errors, rest, step, photoOk, photoBad` |
+| `deleteExercise(state, exId)` | Solo ejercicios propios: lo quita de `exercises` y de `plan`, conserva el `log`. Devuelve los ids de fotos a borrar |
+| `exportData(state)` | Texto JSON de la copia de seguridad |
+| `importData(text, baseExercises)` | Devuelve un `state` válido y migrado, o lanza `Error` con un mensaje en español para mostrar |
+
+`setField`, `stepField`, `toggleDone`, `addSet` y `removeLastSet` llaman a `ensureSets` por dentro.
+
+### `js/store.js` (almacenamiento en el navegador)
+
+| Función | Qué hace |
+|---|---|
+| `loadState()` | Promesa con el `state` guardado o `null` |
+| `saveState(state)` | Guarda con una espera de 200 ms para agrupar cambios |
+| `flush()` | Promesa: guarda ya lo pendiente (usar al ocultarse la página) |
+| `setSaveErrorHandler(fn)` | `fn` se llama si no se pudo guardar |
+| `photosAvailable()` | `false` si IndexedDB no funciona |
+| `putPhoto(blob)` | Promesa con el id de la foto guardada |
+| `getPhoto(id)` | Promesa con el `Blob` o `undefined` |
+| `deletePhoto(id)`, `clearPhotos()` | Promesas |
+| `requestPersistence()` | Pide `navigator.storage.persist()`; promesa con `true` o `false` |
+
+Base de datos IndexedDB `mi-gym`, versión 1, almacenes `kv` (clave `state`) y `photos`.
+Si IndexedDB falla, el estado va a `localStorage` con la clave `mi-gym-state`.
+
+### `js/library.js` (contenido)
+
+```js
+export const GROUPS = ['Piernas', 'Pecho', 'Espalda', 'Hombros', 'Brazos', 'Core'];
+export const BASE_EXERCISES = [{ id, name, group, cues: [3 textos], errors: [3 textos], figure: clave | null }];
+export function hasFigure(key) {}                 // boolean
+export function figureSVG(key, kind, label) {}    // kind: 'ok' | 'bad'. Devuelve el SVG como texto, o '' si no hay figura
+```
+
+Ejercicios base (ids fijos; `state.js` usa algunos en los datos de ejemplo):
+
+| Grupo | id → nombre |
+|---|---|
+| Piernas | `sentadilla` Sentadilla con barra · `prensa` Prensa de piernas · `zancadas` Zancadas · `peso-muerto-rumano` Peso muerto rumano · `extension-cuadriceps` Extensión de cuádriceps · `curl-femoral` Curl femoral · `hip-thrust` Hip thrust · `gemelos` Elevación de gemelos · `sentadilla-bulgara` Sentadilla búlgara |
+| Pecho | `banca` Press de banca · `press-inclinado` Press inclinado con mancuernas · `aperturas` Aperturas con mancuernas · `fondos` Fondos en paralelas · `flexiones` Flexiones de brazos |
+| Espalda | `peso-muerto` Peso muerto · `remo-barra` Remo con barra · `dominadas` Dominadas · `jalon` Jalón al pecho · `remo-mancuerna` Remo con mancuerna · `remo-polea` Remo en polea baja |
+| Hombros | `militar` Press militar · `elevaciones-laterales` Elevaciones laterales · `pajaros` Pájaros · `face-pull` Face pull |
+| Brazos | `curl-barra` Curl de bíceps con barra · `curl-martillo` Curl martillo · `curl-mancuernas` Curl con mancuernas · `triceps-polea` Extensión de tríceps en polea · `press-frances` Press francés · `fondos-banco` Fondos en banco |
+| Core | `plancha` Plancha · `elevacion-piernas` Elevación de piernas · `crunch` Crunch abdominal · `rueda-abdominal` Rueda abdominal |
+
+Cada ejercicio trae 3 claves y 3 errores, cortos (hasta unas 8 palabras), correctos y sin mitos
+(por ejemplo, no decir que las rodillas no pueden pasar la punta de los pies).
+
+Figuras incluidas (dibujo "así sí" y "así no"): `sentadilla`, `banca`, `remo-barra`, `militar`,
+`peso-muerto`, `curl-barra`. La geometría ya está dibujada en `design/mockup.dc.html`: son los 12
+`<svg viewBox="0 0 170 190">`; los seis primeros son "así sí" y los seis siguientes "así no", en el
+orden sentadilla, banca, remo, militar, peso muerto, curl. Copiar esas coordenadas tal cual.
+Los puntos numerados 1, 2, 3 de cada figura corresponden, en ese orden, a las 3 claves ("así sí") o
+a los 3 errores ("así no") de ese ejercicio: usar para esos seis ejercicios los textos del mockup
+(arreglos `si` y `no` del script).
+
+El SVG que devuelve `figureSVG` es autónomo: `role="img"`, `aria-label` con `label`, `viewBox="0 0 170 190"`,
+y colores tomados de las variables CSS de la sección 7 (`var(--text)` para el cuerpo, `var(--steel)`
+para barra y discos, `var(--line)` para el piso, `var(--ok)` o `var(--bad)` para guías y puntos,
+`var(--bg)` para el número dentro del punto). Sin `id` repetibles ni estilos globales.
+
+## 6. Pantallas y comportamiento (`index.html`, `css/app.css`, `js/app.js`)
+
+`js/app.js` importa `./stats.js`, `./state.js`, `./store.js` y `./library.js`, carga el estado
+(`loadState` → `migrate`, o `freshState` si no hay nada), dibuja la pantalla según el hash y guarda con
+`saveState` después de cada cambio. Registra `./sw.js` si la página se sirve por http o https.
+Todo texto que escribe el usuario se escapa antes de insertarlo como HTML.
+
+Rutas (hash): `#hoy` (por defecto), `#progreso`, `#biblioteca`, `#ajustes` y
+`#ej/<id>/<pestaña>/<fecha>` con pestaña `registrar`, `tecnica` o `historial`; la fecha es opcional y
+por defecto es el día seleccionado en Hoy.
+
+Barra inferior con cuatro secciones: Hoy, Progreso, Biblioteca, Ajustes. No se muestra dentro de un ejercicio.
+
+### Hoy
+
+- Encabezado: fecha larga ("Hoy · 30 de noviembre" si es hoy) y el nombre del día en grande.
+- Tira de la semana (lunes a domingo) con flechas para ir a la semana anterior y a la siguiente, y un
+  botón para volver a hoy cuando se está en otro día. Cada día muestra un punto si tiene ejercicios
+  planificados y otro color si ya tiene series hechas.
+- Lista de ejercicios del día (`dayExercises`). Cada tarjeta lleva al ejercicio en la pestaña Registrar
+  y muestra: nombre, grupo, "Última vez" con la fecha corta y las series de la vez anterior
+  (`fmtSets`), y lo hecho ese día con el avance (por ejemplo `2/3`).
+- Botón "Editar" que muestra en cada tarjeta subir, bajar y quitar del día.
+- Botón "Agregar ejercicio": abre la Biblioteca en modo agregar para ese día de la semana.
+- Si el plan y el registro están vacíos: bienvenida corta con "Agregar ejercicio" y
+  "Probar con datos de ejemplo".
+- Si `state.demo` es `true`: aviso "Estás viendo datos de ejemplo" con "Empezar con mis datos"
+  (pide confirmación y deja el estado inicial).
+
+### Ejercicio › Registrar (lo más importante)
+
+- Tarjeta de comparación con la vez anterior: "Última vez · lun 23 nov · una semana antes" y una
+  tabla con columnas Series, Reps, Peso máx. y Volumen, y filas "Antes", "Hoy" y "Diferencia".
+  "Hoy" cuenta solo las series hechas. La diferencia de Peso máx. aparece en cuanto hay una serie
+  hecha; las de Series, Reps y Volumen aparecen cuando no queda ninguna serie sin marcar (para no
+  mostrar un "menos" engañoso a mitad del entrenamiento). Verde si sube, coral si baja.
+  Si no hay vez anterior: "Primera vez que registrás este ejercicio. Lo de hoy va a ser tu
+  referencia la próxima vez."
+- Una fila por serie con: "Serie N", lo que se hizo en esa misma serie la vez anterior
+  ("antes 60 kg × 8"), la diferencia de peso y la de repeticiones por separado ("+2,5 kg", "−1 rep",
+  "igual", o "serie nueva" si antes no existía), peso con botones − y + y campo para escribir
+  (`inputmode="decimal"`, acepta coma), repeticiones igual (`inputmode="numeric"`), y un botón grande
+  para marcarla como hecha.
+- Si la vez anterior hubo más series que las cargadas ahora, debajo aparecen esas series en gris:
+  "La vez anterior hiciste una serie 4: 55 kg × 5" con un botón "Agregar".
+- Botones "Agregar serie" y "Quitar última".
+- Al abrir un ejercicio sin registro ese día se muestra el borrador (`getSets`); recién se guarda
+  cuando el usuario toca algo.
+- Descanso: control para cambiar los segundos del ejercicio de a 15 (0 lo apaga). Al marcar una serie
+  como hecha, si quedan series sin marcar y el descanso es mayor que 0, aparece abajo una barra con la
+  cuenta regresiva, "+15 s" y "Saltar". La cuenta se calcula contra la hora de fin, así no se atrasa
+  si el teléfono se bloquea. Al terminar vibra si el teléfono lo permite.
+
+### Ejercicio › Técnica
+
+- Dos tarjetas lado a lado, "Así sí" (borde `--ok`) y "Así no" (borde `--bad`). En cada una se muestra,
+  en este orden de prioridad: la foto propia, la figura incluida (`figureSVG`), o un espacio vacío que
+  invita a agregar una foto.
+- Debajo de cada tarjeta: "Agregar foto" o "Cambiar foto" (`<input type="file" accept="image/*">`) y
+  "Quitar foto". La imagen se achica a 1280 px de lado mayor y se guarda como JPEG con `putPhoto`.
+  Si `photosAvailable()` es `false`, se explica que las fotos no están disponibles.
+- Listas numeradas "Claves de la técnica" y "Errores a evitar", con "Editar" para cambiarlas
+  (un texto por línea).
+- En ejercicios propios: "Eliminar ejercicio" con confirmación en la misma pantalla.
+
+### Ejercicio › Historial
+
+- Selector de qué medir: Peso máx., Volumen, Repeticiones, Series, 1RM est.
+- Número grande con el valor de la sesión seleccionada (por defecto la última) y el cambio entre la
+  primera y la última sesión mostradas.
+- Gráfico de línea con puntos de las últimas 12 sesiones (`niceScale` para el eje). Tocar una columna
+  selecciona esa sesión. Un punto por sesión, grilla tenue, sin número sobre cada punto.
+- Lista de sesiones de la más nueva a la más vieja. Cada una muestra la fecha, un enlace "Editar"
+  (va a Registrar en esa fecha) y sus series como fichas de ancho fijo en orden ("60 kg" arriba,
+  "× 8" abajo), de modo que la serie 1 de una semana queda alineada con la serie 1 de la anterior.
+  Debajo, la diferencia contra la sesión anterior: "+1 serie · −2 reps · +2,5 kg máx. · +120 kg vol.",
+  cada parte en verde o coral; "Igual que la sesión anterior" o "Primera sesión registrada" cuando corresponde.
+- Sin sesiones: texto que explica que el historial aparece al marcar la primera serie.
+
+### Progreso
+
+Lista de ejercicios con al menos una sesión, ordenados por la última fecha. Cada fila lleva al
+Historial y muestra nombre, fecha y series de la última sesión, una línea mínima con el peso máximo
+de las últimas 8 sesiones y el cambio entre la primera y la última.
+
+### Biblioteca
+
+- Buscador por nombre (filtra mientras se escribe, sin perder el foco), filtros por grupo, lista.
+- Cada fila abre el ejercicio en Técnica. En modo agregar, cada fila tiene además "Agregar" o
+  "Agregado" (alterna) y arriba hay un botón "Listo" que vuelve a Hoy.
+- "Nuevo ejercicio": nombre y grupo. En modo agregar, el ejercicio creado se suma al día.
+
+### Ajustes
+
+- Instalar: botón si el navegador ofrece instalación (`beforeinstallprompt`); en iPhone, la
+  instrucción "Compartir → Agregar a inicio"; si ya está instalada, lo dice.
+- Copia de seguridad: "Exportar" (archivo `mi-gym-AAAA-MM-DD.json`; usar `navigator.share` con
+  archivo si existe, si no un enlace de descarga) e "Importar" (reemplaza los datos, con confirmación).
+  Las fotos no van en la copia y se avisa.
+- Datos de ejemplo: cargar o borrar. Borrar todo, con confirmación.
+- Las confirmaciones se resuelven en la misma pantalla; no se usa `confirm()` ni `alert()`.
+
+### Piso para que se sienta una app en el teléfono
+
+- `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">`. No se bloquea el zoom.
+- Contenedor de la app con `height: 100dvh`; encabezado y barra inferior respetan `env(safe-area-inset-*)`.
+- `html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; overscroll-behavior: none }`;
+  las zonas con scroll usan `overscroll-behavior: contain`.
+- Campos de texto con 16 px o más. Botones y enlaces con `touch-action: manipulation` y
+  `user-select: none`; el texto de contenido sigue siendo seleccionable.
+- Todo `:hover` dentro de `@media (hover: hover) and (pointer: fine)`; respuesta al toque con `:active`.
+- Zonas táctiles de 44 px o más. Foco visible con teclado. Se respeta `prefers-reduced-motion`.
+- Botones reales (`<button>`), enlaces reales (`<a href>`), `aria-label` en los botones de solo ícono,
+  `aria-pressed` en los que alternan.
+- En escritorio la app se muestra como una columna centrada de hasta 480 px.
+
+## 7. Diseño
+
+Variables CSS (en `:root` de `css/app.css`):
+
+```css
+--bg: #12151C;  --surface: #1B2029;  --raised: #252B37;
+--line: #323A49;  --line-strong: #4A5468;
+--text: #F2EFE8;  --muted: #A3ABBA;
+--accent: #FFC53D;  --ink: #12151C;      /* --ink: texto sobre --accent */
+--ok: #3FD9B5;  --bad: #FF7A66;  --steel: #7C8798;
+```
+
+Tipografías, servidas desde el proyecto para que funcionen sin conexión:
+
+- Títulos y números: `'Barlow Condensed'` 600 y 700, con respaldo `'Arial Narrow', sans-serif`.
+  Archivos `fonts/barlow-condensed-600.woff2` y `fonts/barlow-condensed-700.woff2`.
+- Texto: `Inter` variable 400 a 700, con respaldo `'Segoe UI', system-ui, sans-serif`.
+  Archivo `fonts/inter-latin.woff2`.
+- Los `@font-face` van en `css/app.css` con `font-display: swap`.
+
+Tamaños, espaciados, radios e íconos: tomar los del mockup (`design/mockup.dc.html`), que tiene los
+estilos escritos en línea. Números con `font-variant-numeric: tabular-nums`. Sin emojis; íconos SVG de trazo.
+
+## 8. PWA (`manifest.webmanifest`, `sw.js`, `icons/`, `fonts/`, `serve.mjs`, `package.json`)
+
+- `manifest.webmanifest`: `name` y `short_name` "Mi Gym", `lang` "es", `start_url` "./", `scope` "./",
+  `display` "standalone", `background_color` y `theme_color` `#12151C`, íconos de 192 y 512 px con
+  entradas `any` y `maskable`.
+- Íconos PNG opacos, fondo `#12151C` a sangre y una mancuerna `#FFC53D` centrada que ocupe cerca del
+  60 % del ancho (dentro de la zona segura de los íconos maskable):
+  `icons/icon-180.png` (apple-touch-icon), `icons/icon-192.png`, `icons/icon-512.png`, y `icons/favicon.svg`.
+- `sw.js`: en `install` guarda en caché la app completa (`./`, `index.html`, `css/app.css`, los cuatro
+  módulos de `js/`, el manifest, los íconos y las tres tipografías). Para pedidos GET del mismo origen:
+  primero la red con 3 segundos de espera, y si falla o tarda, la caché; lo que llega bien de la red
+  actualiza la caché. Nombre de caché con versión; al activar borra las cachés viejas y toma control.
+- `index.html` (lo escribe el Agente Interfaz) enlaza `manifest.webmanifest`, `icons/icon-180.png`
+  como `apple-touch-icon`, `icons/favicon.svg`, `css/app.css`, `<script type="module" src="js/app.js">`,
+  `theme-color` `#12151C` y `apple-mobile-web-app-capable`.
+- `serve.mjs`: servidor estático local sin dependencias en el puerto 5173, con los tipos MIME
+  correctos (`.js` y `.mjs` como `text/javascript`, `.webmanifest` como `application/manifest+json`,
+  `.woff2`, `.svg`, `.png`, `.css`, `.html`, `.json`).
+- `package.json`: `"type": "module"`, `"private": true`, scripts `start` (`node serve.mjs`) y
+  `test` (`node --test`, que encuentra solo los `tests/*.test.mjs`; con `tests/` como argumento falla en Node 24).
+
+## 9. Reparto y modelos
+
+Fase 1, en paralelo:
+
+| Agente | Modelo | Por qué ese modelo |
+|---|---|---|
+| Interfaz | Opus | Es la parte más grande y la que más criterio pide: pantallas, interacción, diseño y accesibilidad |
+| Datos | Sonnet | Lógica bien especificada con tests; necesita precisión, no diseño |
+| Biblioteca | Sonnet | Contenido de técnica en español que tiene que ser correcto, más el traslado exacto de las figuras |
+| PWA | Haiku | Tareas mecánicas con especificación cerrada: manifest, service worker, íconos, tipografías, servidor local |
+
+Fase 2, cuando termina la fase 1:
+
+| Agente | Modelo | Tarea |
+|---|---|---|
+| Integración y pruebas | Sonnet | Correr los tests, levantar la app, recorrer las pantallas en un navegador, corregir lo que no encaje entre módulos |
+
+Al final, quien coordina revisa el resultado contra los requisitos de la sección 1.
+
+## 10. Cómo se verifica
+
+- `npm test` pasa.
+- `node --check` no da errores en ningún archivo de `js/`, ni en `sw.js` ni en `serve.mjs`.
+- Con `npm start`, en `http://localhost:5173`: se puede cargar un día, registrar tres series con
+  repeticiones y pesos distintos, y al ir a la semana siguiente el ejercicio muestra esas tres series
+  como "antes", con las diferencias por serie y la tabla de totales.
+- Con una serie menos que la vez anterior aparece la serie faltante en gris; con una de más, "serie nueva".
+- El historial lista las sesiones con sus series alineadas y la diferencia contra la anterior.
+- El navegador ofrece instalar la app y, una vez cargada, abre sin conexión.
+
+## 11. Fuera de la v1
+
+- Imágenes de técnica para los ejercicios sin figura incluida: en la v1 se cubren con fotos propias.
+- Publicación en un hosting con HTTPS (hace falta para instalarla en el teléfono).
+- Sincronización entre dispositivos.
