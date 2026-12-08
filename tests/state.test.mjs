@@ -321,5 +321,13 @@ test('la rutina real usa ejercicios que existen en la biblioteca', () => {
   assert.equal(s.plan[1].length, 8);
   assert.equal(Object.keys(s.days[1].targets).length, 8);
   assert.deepEqual(Object.values(planLabels(s, 1)), ['1', '2', '3', '4', '5', 'A1', 'A2', '6']);
+  assert.deepEqual(Object.values(planLabels(s, 2)), ['1', '2', 'A1', 'A2', 'B1', 'B2', '3', 'C1', 'C2']);
+  assert.deepEqual(Object.values(planLabels(s, 3)), ['1', '2', '3', '4', 'A1', 'A2', 'B1', 'B2', '5']);
+  assert.deepEqual(Object.values(planLabels(s, 4)), ['1', '2', '3', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2']);
+  for (const wd of [2, 3, 4]) assert.equal(Object.keys(s.days[wd].targets).length, 9, `día ${wd}: 9 objetivos`);
+  assert.deepEqual(s.days[2].targets['curl-predicador'], { sets: 2, min: 10, max: 12, zone: 'Bíceps, cabeza corta', superset: null });
+  assert.equal(s.days[4].targets['curl-predicador'].sets, 3, 'el mismo ejercicio con otro objetivo otro día');
+  assert.equal(ids.size, BASE_EXERCISES.length, 'ids únicos en la biblioteca');
+  for (const b of BASE_EXERCISES) assert.ok(b.cues.length === 3 && b.errors.length === 3, `${b.id}: 3 claves y 3 errores`);
   assert.equal(s.exercises[s.plan[1][6]].name, 'Extensión de tríceps sobre la cabeza en polea');
 });

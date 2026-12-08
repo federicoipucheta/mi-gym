@@ -47,7 +47,7 @@ export const BASE_EXERCISES = [
     figure: null,
   },
   {
-    id: 'gemelos', name: 'Elevación de gemelos', group: 'Piernas',
+    id: 'gemelos', name: 'Elevación de gemelos parado', group: 'Piernas',
     cues: ['Subí lo más alto que puedas', 'Pausa arriba y bajada lenta', 'Estirá bien abajo, con control'],
     errors: ['Rebotar sin recorrido completo', 'Flexionar las rodillas para impulsarte', 'Caerte hacia afuera de los tobillos'],
     figure: null,
@@ -123,7 +123,7 @@ export const BASE_EXERCISES = [
     figure: null,
   },
   {
-    id: 'remo-polea', name: 'Remo en polea baja', group: 'Espalda',
+    id: 'remo-polea', name: 'Remo sentado en polea', group: 'Espalda',
     cues: ['Espalda erguida y pecho abierto', 'Tirá los codos hacia atrás', 'Volvé estirando los brazos con control'],
     errors: ['Balancear el torso adelante y atrás', 'Encoger los hombros al tirar', 'Redondear la espalda al estirar'],
     figure: null,
@@ -187,7 +187,7 @@ export const BASE_EXERCISES = [
     figure: null,
   },
   {
-    id: 'press-frances', name: 'Press francés', group: 'Brazos',
+    id: 'press-frances', name: 'Press francés con barra Z', group: 'Brazos',
     cues: ['Codos apuntando al techo, juntos', 'Bajá la barra hacia la frente', 'Extendé los brazos sin mover los hombros'],
     errors: ['Abrir los codos hacia afuera', 'Convertirlo en press con los hombros', 'Bajar sin control cerca de la cara'],
     figure: null,
@@ -222,6 +222,104 @@ export const BASE_EXERCISES = [
     id: 'rueda-abdominal', name: 'Rueda abdominal', group: 'Core',
     cues: ['Pelvis metida, abdomen firme', 'Estirá solo hasta donde mantengas el control', 'Volvé llevando los codos hacia las costillas'],
     errors: ['Hundir la zona lumbar al estirar', 'Ir más lejos de lo que controlás', 'Volver tirando con la cadera'],
+    figure: null,
+  },
+
+  // Agregados con la rutina de la semana (martes a jueves)
+  {
+    id: 'gemelos-sentado', name: 'Elevación de gemelos sentado', group: 'Piernas',
+    cues: ['Almohadilla firme sobre las rodillas', 'Subí los talones lo más alto que puedas y pausá arriba', 'Bajá lento hasta estirar bien el gemelo'],
+    errors: ['Rebotar abajo sin pausa', 'Recorrido corto por exceso de carga', 'Empujar con las manos sobre las rodillas'],
+    figure: null,
+  },
+  {
+    id: 'abduccion-cadera', name: 'Abducción de cadera en máquina', group: 'Piernas',
+    cues: ['Espalda apoyada y cadera pegada al asiento', 'Abrí las piernas empujando con la parte de afuera de la cadera', 'Volvé lento, sin dejar que las placas choquen'],
+    errors: ['Balancear el torso para abrir', 'Soltar las piernas de golpe al cerrar', 'Recorrido corto por exceso de carga'],
+    figure: null,
+  },
+  {
+    id: 'aduccion-cadera', name: 'Aducción de cadera en máquina', group: 'Piernas',
+    cues: ['Espalda apoyada y cadera pegada al asiento', 'Cerrá las piernas apretando la parte de adentro del muslo', 'Abrí lento hasta donde te sea cómodo'],
+    errors: ['Abrir más de lo que tolera la ingle', 'Cerrar con impulso y golpear las placas', 'Despegar la espalda del respaldo'],
+    figure: null,
+  },
+  {
+    id: 'press-inclinado-maquina', name: 'Press inclinado en máquina', group: 'Pecho',
+    cues: ['Asiento a una altura que deje las manijas a la altura del pecho alto', 'Espalda y glúteos apoyados, omóplatos juntos', 'Empujá sin trabar los codos arriba'],
+    errors: ['Despegar la espalda del respaldo', 'Hombros que se adelantan al empujar', 'Bajar rápido y rebotar'],
+    figure: null,
+  },
+  {
+    id: 'pec-deck', name: 'Pec deck (aperturas en máquina)', group: 'Pecho',
+    cues: ['Codos apenas flexionados y a la altura del pecho', 'Juntá los brazos apretando el pecho', 'Abrí lento hasta sentir el estiramiento'],
+    errors: ['Abrir más de lo que tolera el hombro', 'Empujar con las manos en lugar de los brazos', 'Despegar la espalda del respaldo'],
+    figure: null,
+  },
+  {
+    id: 'declinado-o-fondos', name: 'Press declinado o fondos asistidos', group: 'Pecho',
+    cues: ['Omóplatos juntos y pecho arriba', 'Bajá controlado hacia la parte baja del pecho', 'En fondos, torso inclinado un poco hacia adelante'],
+    errors: ['Rebotar abajo', 'Hombros que se adelantan o se encogen', 'Bajar más de lo que tolera el hombro'],
+    figure: null,
+  },
+  {
+    id: 'dominadas-o-jalon', name: 'Dominadas o jalón al pecho', group: 'Espalda',
+    cues: ['Empezá con los hombros abajo, lejos de las orejas', 'Llevá los codos hacia las costillas', 'Bajá controlado hasta estirar los brazos'],
+    errors: ['Balancear el cuerpo para subir o tirar', 'Encoger los hombros hacia las orejas', 'Recorrido corto, sin estirar arriba'],
+    figure: null,
+  },
+  {
+    id: 'pullover-polea', name: 'Pullover en polea', group: 'Espalda',
+    cues: ['Brazos casi estirados, codos fijos', 'Llevá la barra o la cuerda hacia los muslos en arco', 'Torso inclinado y quieto, la espalda hace el trabajo'],
+    errors: ['Doblar los codos y convertirlo en un empuje de tríceps', 'Balancear el torso para bajar', 'Arquear la zona lumbar'],
+    figure: null,
+  },
+  {
+    id: 'remo-barra-o-t', name: 'Remo con barra o remo en T', group: 'Espalda',
+    cues: ['Espalda plana, torso inclinado', 'Codos hacia atrás, cerca del cuerpo', 'Tirá hacia el abdomen, sin impulso'],
+    errors: ['Espalda redondeada', 'Torso que se endereza: tirás con impulso', 'Cuello forzado hacia arriba'],
+    figure: 'remo-barra',
+  },
+  {
+    id: 'remo-maquina-pecho', name: 'Remo en máquina con apoyo de pecho', group: 'Espalda',
+    cues: ['Pecho apoyado durante todo el recorrido', 'Tirá los codos hacia atrás juntando los omóplatos', 'Estirá los brazos con control al volver'],
+    errors: ['Despegar el pecho del apoyo para tirar', 'Encoger los hombros', 'Soltar la carga de golpe'],
+    figure: null,
+  },
+  {
+    id: 'militar-mancuernas', name: 'Press militar con mancuernas, sentado', group: 'Hombros',
+    cues: ['Espalda apoyada en el respaldo casi vertical', 'Mancuernas a la altura de las orejas abajo', 'Subí sin chocarlas arriba'],
+    errors: ['Arquear la zona lumbar despegándote del respaldo', 'Bajar muy poco', 'Codos muy por detrás del cuerpo'],
+    figure: null,
+  },
+  {
+    id: 'laterales-polea', name: 'Elevaciones laterales en polea', group: 'Hombros',
+    cues: ['Polea baja, del lado contrario al brazo que trabaja', 'Subí hasta la altura del hombro con el codo apenas flexionado', 'Bajá lento sin soltar la tensión'],
+    errors: ['Inclinar el torso para subir', 'Encoger el hombro hacia la oreja', 'Subir por encima del hombro'],
+    figure: null,
+  },
+  {
+    id: 'curl-inclinado', name: 'Curl inclinado con mancuernas', group: 'Brazos',
+    cues: ['Banco a unos 45 grados, espalda apoyada', 'Brazos colgando detrás del torso al empezar', 'Subí sin adelantar los codos'],
+    errors: ['Despegar los hombros del banco', 'Adelantar los codos al subir', 'Recorrido corto, sin estirar abajo'],
+    figure: null,
+  },
+  {
+    id: 'curl-predicador', name: 'Curl predicador', group: 'Brazos',
+    cues: ['Axilas apoyadas en el borde del banco', 'Bajá hasta casi estirar el brazo', 'Subí sin despegar los brazos del apoyo'],
+    errors: ['Trabar el codo abajo de golpe', 'Despegar los codos del apoyo', 'Levantar la cadera para ayudarte'],
+    figure: null,
+  },
+  {
+    id: 'elevacion-rodillas', name: 'Elevación de rodillas colgado', group: 'Core',
+    cues: ['Colgado con los hombros activos', 'Subí las rodillas al pecho enrollando la pelvis', 'Bajá lento, sin balancearte'],
+    errors: ['Balancearte para subir', 'Subir solo hasta la cadera, sin enrollar la pelvis', 'Dejar caer las piernas de golpe'],
+    figure: null,
+  },
+  {
+    id: 'pallof', name: 'Pallof press', group: 'Core',
+    cues: ['De costado a la polea, pies al ancho de los hombros', 'Empujá las manos al frente sin dejar que el torso gire', 'Abdomen y glúteos firmes durante toda la serie'],
+    errors: ['Dejar que la polea te gire el torso', 'Inclinarte hacia la polea o en contra', 'Contener la respiración'],
     figure: null,
   },
 ];

@@ -162,10 +162,14 @@ h1:focus { outline: none; }
 
 .head-row {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: flex-end;
-  gap: 12px;
+  gap: 8px 12px;
 }
+/* Los títulos de pantalla son una palabra ("Miércoles"): si no entra junto a los botones,
+   bajan los botones en vez de cortarse la palabra. */
+.head-row .title { overflow-wrap: normal; }
 .head-titles {
   min-width: 0;
   display: flex;
@@ -174,6 +178,7 @@ h1:focus { outline: none; }
 }
 .head-actions {
   flex: none;
+  margin-left: auto;
   display: flex;
   align-items: center;
   gap: 4px;
