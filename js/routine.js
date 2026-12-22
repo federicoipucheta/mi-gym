@@ -22,10 +22,10 @@ export const ROUTINE = {
     ],
   },
   2: {
-    rev: 1,
+    rev: 2,
     name: 'Pull A + piernas livianas (tenis a la tarde)',
     items: [
-      { id: 'dominadas-o-jalon', sets: 4, reps: [6, 10], zone: 'Espalda, ancho (dorsales)' },
+      { id: 'jalon', sets: 4, reps: [6, 10], zone: 'Espalda, ancho (dorsales) · agarre ancho' },
       { id: 'remo-polea', sets: 3, reps: [10, 12], zone: 'Espalda, grosor (zona media)' },
       { id: 'pullover-polea', sets: 2, reps: [12, 15], zone: 'Espalda, ancho (dorsales)', superset: 'A' },
       { id: 'face-pull', sets: 3, reps: [12, 15], zone: 'Hombro posterior', superset: 'A' },

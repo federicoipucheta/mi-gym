@@ -2,7 +2,7 @@
 // Estrategia: red primero con 3 s de espera; si falla o tarda, la caché.
 // Lo que llega bien de la red actualiza la caché.
 
-const CACHE_VERSION = 'v6';
+const CACHE_VERSION = 'v7';
 const CACHE = 'mi-gym-' + CACHE_VERSION;
 const NETWORK_TIMEOUT_MS = 3000;
 

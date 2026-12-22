@@ -44,6 +44,11 @@ function cleanTarget(t) {
   };
 }
 
+// Historial que pasa de un ejercicio a otro (viejo → nuevo). Solo se mueve el registro de un día
+// si ese día no tiene nada cargado en el ejercicio nuevo.
+// Los martes de "Dominadas o jalón al pecho" fueron siempre jalón (2026-12-22).
+const MERGED_EXERCISES = { 'dominadas-o-jalon': 'jalon' };
+
 /**
  * Completa lo que falte sin pisar lo que cargó el usuario. Idempotente.
  * El nombre, el grupo y la figura de los ejercicios base siguen a la biblioteca.
@@ -96,6 +101,12 @@ export function migrate(state, baseExercises) {
   if (!isObj(state.log)) state.log = {};
   for (const date of Object.keys(state.log)) {
     const day = state.log[date];
+    for (const [from, to] of Object.entries(MERGED_EXERCISES)) {
+      if (Array.isArray(day[from]) && day[from].length && !(Array.isArray(day[to]) && day[to].length)) {
+        day[to] = day[from];
+        delete day[from];
+      }
+    }
     for (const id of Object.keys(day)) {
       if (!Array.isArray(day[id]) || !day[id].length) delete day[id];
     }

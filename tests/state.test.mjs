@@ -47,6 +47,21 @@ test('migrate agrega lo que falta y es idempotente', () => {
   assert.equal(JSON.stringify(s), once);
 });
 
+test('migrate pasa el historial de "Dominadas o jalón" al jalón sin pisar lo cargado', () => {
+  const s = freshState(BASE_EXERCISES);
+  const a = [{ kg: 50, reps: 10, done: true }];
+  const b = [{ kg: 55, reps: 8, done: true }];
+  const c = [{ kg: 60, reps: 6, done: true }];
+  s.log = { '2026-12-09': { 'dominadas-o-jalon': a }, '2026-12-16': { 'dominadas-o-jalon': b, jalon: c } };
+  migrate(s, BASE_EXERCISES);
+  assert.deepEqual(s.log['2026-12-09'], { jalon: a });
+  assert.deepEqual(s.log['2026-12-16'].jalon, c);
+  assert.deepEqual(s.log['2026-12-16']['dominadas-o-jalon'], b);
+  const before = JSON.stringify(s);
+  migrate(s, BASE_EXERCISES);
+  assert.equal(JSON.stringify(s), before);
+});
+
 test('demoState: determinístico, 8 semanas y nada en la semana actual', () => {
   const today = '2025-11-27';
   const a = demoState(today, BASE);
