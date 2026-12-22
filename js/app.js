@@ -1322,16 +1322,45 @@ function viewAjustes() {
 
 /* ---------- Descanso ---------- */
 
+// El descanso se guarda aparte: si el teléfono cierra la app en segundo plano
+// (por ejemplo al ir a poner música), al volver sigue donde iba.
+const TIMER_KEY = 'mi-gym-descanso';
+
+function saveTimer() {
+  try {
+    if (timer) localStorage.setItem(TIMER_KEY, JSON.stringify(timer));
+    else localStorage.removeItem(TIMER_KEY);
+  } catch { /* sin almacenamiento: el descanso queda solo en memoria */ }
+}
+
+function restoreTimer() {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(TIMER_KEY) || 'null'); } catch { /* dato roto */ }
+  const ok = saved && Number.isFinite(saved.endAt) && Number.isFinite(saved.total) && saved.total > 0
+    && state.exercises[saved.exId];
+  if (ok && saved.endAt > Date.now()) {
+    timer = { endAt: saved.endAt, total: saved.total, exId: saved.exId };
+    clearInterval(timerInterval);
+    timerInterval = setInterval(tick, 250);
+    return;
+  }
+  stopTimer();
+  // Terminó mientras la app estuvo cerrada, hace poco: se avisa igual.
+  if (ok && Date.now() - saved.endAt < 10 * 60 * 1000) toast('Terminó el descanso');
+}
+
 function startTimer(sec, exId) {
   timer = { endAt: Date.now() + sec * 1000, total: sec * 1000, exId };
   clearInterval(timerInterval);
   timerInterval = setInterval(tick, 250);
+  saveTimer();
 }
 
 function stopTimer() {
   timer = null;
   clearInterval(timerInterval);
   timerInterval = 0;
+  saveTimer();
 }
 
 function tick() {
@@ -1564,11 +1593,8 @@ const actions = {
     const { id, date, ex } = cur();
     if (!id) return;
     const nowDone = toggleDone(state, date, id, Number(el.dataset.i));
-    const sets = getSets(state, date, id);
-    if (nowDone) {
-      if (sets.some((s) => !s.done) && ex.rest > 0) startTimer(ex.rest, id);
-      else if (timer && timer.exId === id) stopTimer();
-    }
+    // También después de la última serie: ahí se descansa antes del ejercicio siguiente.
+    if (nowDone && ex.rest > 0) startTimer(ex.rest, id);
     commit();
   },
   'add-set'() {
@@ -1610,6 +1636,7 @@ const actions = {
     const left = Math.max(0, timer.endAt - Date.now());
     timer.endAt += REST_STEP * 1000;
     timer.total = Math.max(timer.total, left + REST_STEP * 1000);
+    saveTimer();
     tick();
   },
   'timer-skip'() { stopTimer(); render(); },
@@ -1868,6 +1895,7 @@ async function boot() {
   if (loadedDays.length && !saveDisabled) saveState(state);
 
   bindEvents();
+  restoreTimer();
   onHashChange(true);
   if (loadFailed) toast('No se pudieron leer tus datos guardados. Lo que hagas ahora no se va a guardar.');
   else if (loadedDays.length) toast(`Rutina cargada: ${loadedDays.map((wd) => dayName(wd).toLowerCase()).join(', ')}.`);
