@@ -334,6 +334,93 @@ export const BASE_EXERCISES = [
     errors: ['Dejar que la polea te gire el torso', 'Inclinarte hacia la polea o en contra', 'Contener la respiración'],
     figure: null,
   },
+
+  // Rutina de Euge (2026-12-21). Los que no tienen indicaciones son nombres de su coach que no
+  // sabemos con certeza cómo se hacen: se completan desde la app (Técnica) o cuando ella lo diga.
+  {
+    id: 'horcajadas-step', name: 'Horcajadas al step', group: 'Piernas',
+    cues: [], errors: [], figure: null,
+  },
+  {
+    id: 'conos-laterales', name: 'Conos laterales', group: 'Piernas',
+    cues: [], errors: [], figure: null,
+  },
+  {
+    id: 'vitalizacion', name: 'Vitalización', group: 'Piernas',
+    cues: [], errors: [], figure: null,
+  },
+  {
+    id: 'step-frontal', name: 'Subida al step frontal', group: 'Piernas',
+    cues: ['Apoyá el pie entero arriba del step', 'Empujá con la pierna de arriba, no te impulses con la de abajo', 'Bajá controlando, sin dejarte caer'],
+    errors: ['Apoyar solo la punta del pie', 'Que la rodilla se vaya hacia adentro', 'Inclinar mucho el torso hacia adelante'],
+    figure: null,
+  },
+  {
+    id: 'sentadilla-sumo', name: 'Sentadilla sumo', group: 'Piernas',
+    cues: ['Pies bien abiertos y puntas hacia afuera', 'Rodillas en la misma dirección que las puntas', 'Espalda recta y peso en los talones'],
+    errors: ['Rodillas que se cierran al subir', 'Redondear la espalda', 'Levantar los talones'],
+    figure: null,
+  },
+  {
+    id: 'sentadilla-press', name: 'Sentadilla con elevación de hombros', group: 'Piernas',
+    cues: ['Bajá en sentadilla con el peso a la altura de los hombros', 'Al subir, usá el impulso de las piernas para llevar los brazos arriba', 'Abdomen firme durante todo el movimiento'],
+    errors: ['Arquear la zona lumbar al subir los brazos', 'Hacerlo en dos tiempos separados', 'Rodillas hacia adentro'],
+    figure: null,
+  },
+  {
+    id: 'glutera', name: 'Glutera', group: 'Piernas',
+    cues: ['Apoyá bien el pecho y los antebrazos en la máquina', 'Empujá con el talón hacia atrás y arriba', 'Apretá el glúteo arriba un segundo'],
+    errors: ['Arquear la zona lumbar para llegar más alto', 'Hacerlo con impulso', 'Girar la cadera'],
+    figure: null,
+  },
+  {
+    id: 'puente-una-pierna', name: 'Elevación de pelvis a una pierna', group: 'Piernas',
+    cues: ['Boca arriba, un pie apoyado y la otra pierna arriba', 'Subí la pelvis empujando con el talón', 'Apretá el glúteo arriba y bajá lento'],
+    errors: ['Empujar con la punta del pie', 'Que la cadera se incline hacia un costado', 'Arquear la zona lumbar en vez de usar el glúteo'],
+    figure: null,
+  },
+  {
+    id: 'press-mancuernas', name: 'Press plano con mancuernas', group: 'Pecho',
+    cues: ['Omóplatos juntos y apoyados en el banco', 'Bajá las mancuernas a los costados del pecho', 'Empujá hacia arriba juntándolas sin chocarlas'],
+    errors: ['Abrir los codos a 90°', 'Despegar la espalda del banco', 'Bajar muy poco'],
+    figure: null,
+  },
+  {
+    id: 'remo-trx', name: 'Tirón en TRX', group: 'Espalda',
+    cues: ['Cuerpo recto como una tabla, talones apoyados', 'Tirá llevando los codos atrás y juntando los omóplatos', 'Bajá lento hasta estirar los brazos'],
+    errors: ['Dejar caer la cadera', 'Tirar solo con los brazos', 'Encoger los hombros'],
+    figure: null,
+  },
+  {
+    id: 'remo-polea-una-mano', name: 'Remo en polea a una mano', group: 'Espalda',
+    cues: ['Torso quieto y de frente a la polea', 'Llevá el codo hacia atrás pegado al cuerpo', 'Estirá el brazo sin girar el torso'],
+    errors: ['Girar el torso para tirar más', 'Encoger el hombro', 'Hacerlo con impulso'],
+    figure: null,
+  },
+  {
+    id: 'triceps-mancuerna-dos-manos', name: 'Tríceps con mancuerna a dos manos', group: 'Brazos',
+    cues: ['Sostené una mancuerna con las dos manos arriba de la cabeza', 'Bajala detrás de la cabeza moviendo solo los codos', 'Codos apuntando hacia adelante'],
+    errors: ['Abrir los codos hacia los costados', 'Arquear la zona lumbar', 'Mover los hombros en vez de los codos'],
+    figure: null,
+  },
+  {
+    id: 'crunch-banco', name: 'Abdominales en banco', group: 'Core',
+    cues: ['Pies trabados en el banco', 'Subí enrollando la espalda, del pecho hacia abajo', 'Bajá controlando'],
+    errors: ['Tirar del cuello con las manos', 'Subir con impulso', 'Dejarte caer al bajar'],
+    figure: null,
+  },
+  {
+    id: 'crunch-disco', name: 'Abdominales con disco', group: 'Core',
+    cues: ['Sostené el disco contra el pecho', 'Subí enrollando la espalda', 'Bajá lento'],
+    errors: ['Tirar con los brazos', 'Despegar la zona lumbar de golpe', 'Subir con impulso'],
+    figure: null,
+  },
+  {
+    id: 'oblicuos-disco', name: 'Oblicuos con disco', group: 'Core',
+    cues: ['En el piso, con el torso un poco inclinado hacia atrás', 'Girá el torso llevando el disco de un lado al otro', 'El movimiento sale de la cintura, no de los brazos'],
+    errors: ['Mover solo los brazos', 'Redondear la espalda', 'Hacerlo muy rápido'],
+    figure: null,
+  },
 ];
 
 // Geometría de las figuras, copiada del mockup (lienzo de 170 × 190).

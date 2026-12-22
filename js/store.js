@@ -2,6 +2,7 @@
 
 const DB_NAME = 'mi-gym';
 const LS_KEY = 'mi-gym-state';
+const LS_META = 'mi-gym-sync';
 const SAVE_DELAY = 200;
 
 let dbPromise = null;
@@ -114,6 +115,60 @@ export function flush() {
   clearTimeout(timer);
   timer = null;
   return enqueue().catch(() => {});
+}
+
+/**
+ * Borra el estado guardado (al cerrar sesión). Cancela lo que estuviera por guardarse,
+ * espera a que termine lo que se estaba escribiendo y recién ahí borra.
+ */
+export async function clearState() {
+  clearTimeout(timer);
+  timer = null;
+  pending = null;
+  await writing.catch(() => {});
+  const db = await openDb();
+  if (db) {
+    try { await run(db, 'kv', 'readwrite', (st) => st.delete('state')); } catch { /* se intenta igual en localStorage */ }
+  }
+  try { localStorage.removeItem(LS_KEY); } catch { /* sin localStorage */ }
+}
+
+/* ---------- Datos de la sincronización: { usuario, rev, base, at, held } ---------- */
+
+export async function loadMeta() {
+  const db = await openDb();
+  if (db) {
+    try {
+      const m = await run(db, 'kv', 'readonly', (st) => st.get('sync'));
+      if (m) return m;
+    } catch { /* se prueba en localStorage */ }
+  }
+  try {
+    const raw = localStorage.getItem(LS_META);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Guarda ya (sin espera): la sincronización depende de que quede escrito antes de seguir. */
+export async function saveMeta(meta) {
+  const db = await openDb();
+  if (db) {
+    try {
+      await run(db, 'kv', 'readwrite', (st) => st.put(meta, 'sync'));
+      return;
+    } catch { /* se prueba en localStorage */ }
+  }
+  localStorage.setItem(LS_META, JSON.stringify(meta));
+}
+
+export async function clearMeta() {
+  const db = await openDb();
+  if (db) {
+    try { await run(db, 'kv', 'readwrite', (st) => st.delete('sync')); } catch { /* sigue */ }
+  }
+  try { localStorage.removeItem(LS_META); } catch { /* sin localStorage */ }
 }
 
 export function setSaveErrorHandler(fn) {

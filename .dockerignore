@@ -1,0 +1,18 @@
+# Lista blanca: se ignora todo y se permite solo lo que la app necesita.
+# Si una carpeta no existe (por ejemplo media/), el build no falla.
+*
+!server
+!index.html
+!manifest.webmanifest
+!sw.js
+!js
+!css
+!fonts
+!icons
+!media
+
+# Dentro de lo permitido, nunca entra esto
+**/*.test.mjs
+**/.data
+**/.DS_Store
+**/node_modules

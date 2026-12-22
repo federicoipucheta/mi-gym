@@ -1247,6 +1247,85 @@ textarea.note-text { min-height: 84px; resize: none; }
 .card p { text-wrap: pretty; }
 .card strong { font-weight: 600; }
 
+/* Cuenta (Ajustes) */
+.account-who { font-size: 16px; }
+.account-who strong { color: var(--accent); font-weight: 700; }
+.sync-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  text-wrap: pretty;
+}
+.sync-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin-top: 5px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.sync-ok .sync-dot { background: var(--ok); }
+.sync-ok { color: var(--ok); }
+.sync-busy .sync-dot { background: var(--accent); animation: sync-pulse 1.2s ease-in-out infinite; }
+.sync-pend .sync-dot { background: var(--accent); }
+.sync-wait { color: var(--muted); }
+.sync-bad { color: var(--bad); }
+.sync-bad .sync-dot { background: var(--bad); }
+@keyframes sync-pulse { 50% { opacity: 0.35; } }
+.account-actions { display: flex; flex-direction: column; gap: 10px; }
+
+/* ---------- Entrada ---------- */
+
+.login {
+  gap: 16px;
+  padding-top: calc(var(--safe-top) + 32px);
+  padding-bottom: calc(var(--safe-bottom) + 32px);
+}
+/* Centrado que no corta arriba si no entra (justify-content: center sí cortaría al desbordar). */
+.login > :first-child { margin-top: auto; }
+.login > :last-child { margin-bottom: auto; }
+.login-brand { display: flex; flex-direction: column; gap: 6px; }
+.login-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 10px;
+  border-radius: 16px;
+  background: var(--accent);
+  color: var(--ink);
+}
+.login .title { font-size: 56px; }
+.login-lead { margin-top: 6px; font-size: 16px; color: var(--muted); text-wrap: pretty; }
+.login-lead strong { color: var(--text); font-weight: 600; }
+.login-card { gap: 14px; padding: 16px; }
+.login-card .field label { font-size: 13px; font-weight: 600; color: var(--muted); }
+.login-card .field input { min-height: 52px; font-size: 17px; }
+.login-card .field input[aria-invalid="true"] { border-color: var(--bad); }
+.login-offline { font-size: 14px; color: var(--muted); }
+.pass-wrap { position: relative; }
+.pass-wrap input { padding-right: 96px; }
+.pass-toggle {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  bottom: 4px;
+  min-width: 84px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.pass-toggle[aria-pressed="true"] { color: var(--accent); }
+.btn-lg { min-height: 56px; font-size: 17px; border-radius: 14px; }
+.btn[aria-disabled="true"] { opacity: 0.6; cursor: progress; }
+.login > .btn-quiet { align-self: center; }
+
 /* ---------- Aviso flotante ---------- */
 
 .toast {
@@ -1304,6 +1383,7 @@ textarea.note-text { min-height: 84px; resize: none; }
   .ex-card-link:hover, .lib-link:hover, .prog-row:hover { background: var(--raised); }
   .tab:hover { color: var(--text); }
   .tab[aria-current="page"]:hover { color: var(--accent); }
+  .pass-toggle:hover { background: var(--line); color: var(--text); }
   .segmented a:hover:not([aria-current="page"]) { color: var(--text); }
   .link:hover, .back:hover { text-decoration: underline; }
   .chart-col:hover:not([aria-pressed="true"]) { background: rgba(242, 239, 232, 0.04); }

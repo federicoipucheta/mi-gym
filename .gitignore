@@ -1,3 +1,4 @@
 design/
 .impeccable/
 node_modules/
+.data/

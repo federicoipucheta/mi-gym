@@ -15,11 +15,12 @@ import {
   dayTitle, targetFor, planLabels, applyRoutine,
   NOTE_CHIPS, getNote, setNote, pendingNote, setNoteDone,
 } from './state.js';
-import { ROUTINE } from './routine.js';
+import { ROUTINES } from './routine.js';
 import {
-  loadState, saveState, flush, setSaveErrorHandler,
+  loadState, saveState, flush, setSaveErrorHandler, clearState, loadMeta, saveMeta, clearMeta,
   photosAvailable, putPhoto, getPhoto, deletePhoto, clearPhotos, requestPersistence,
 } from './store.js';
+import { createApi, createSync } from './sync.js';
 import { GROUPS, BASE_EXERCISES, hasFigure, figureSVG } from './library.js';
 
 /* ---------- Constantes ---------- */
@@ -103,7 +104,29 @@ const ui = {
   focusAfter: null,
   noteEdit: null,               // { id, date }: nota "para la próxima" que se está editando arriba
   noteNext: true,               // si el comentario nuevo va "para la próxima" (hasta que tenga texto)
+  login: null,                  // { reason: 'first' | 'expired' | 'out' } mientras se muestra la entrada
+  loginUser: '',
+  loginError: '',
+  loginInvalid: false,          // el error es de los datos escritos (no de la conexión)
+  loginBusy: false,
+  showPass: false,
+  logoutBusy: false,
 };
+
+/* ---------- Perfil y respaldo (sync.js) ---------- */
+
+// Si el cierre de sesión no llegó al servidor, se reintenta al abrir y no se entra sola.
+const LOGOUT_KEY = 'mi-gym-salir';
+
+const api = createApi();
+const sync = createSync({
+  api,
+  storage: { saveMeta, clearMeta },
+  getState: () => state,
+  adopt: adoptState,
+  onChange: () => { if (!ui.login && ui.route.name === 'ajustes') render(); },
+  onUnauthorized: () => showLogin('expired'),
+});
 
 let timer = null;               // { endAt, total, exId }
 let timerInterval = 0;
@@ -161,10 +184,20 @@ function fmtTarget(t) {
   return `${t.sets} × ${t.min === t.max ? t.min : `${t.min}–${t.max}`}`;
 }
 
-/** Carga los días de la rutina que falten. Devuelve los días de la semana que cargó. */
+/**
+ * Carga los días de la rutina del usuario que entró (routine.js) que falten. Solo los que traen
+ * un `rev` más nuevo que el del día: si otro teléfono con una versión más nueva de la app ya
+ * subió la rutina nueva, esta no la pisa con la vieja. Devuelve los días de la semana que cargó.
+ */
 function loadRoutine(target) {
+  const user = sync.user();
+  if (!user || !Object.prototype.hasOwnProperty.call(ROUTINES, user)) return [];
   try {
-    return applyRoutine(target, ROUTINE);
+    const newer = {};
+    for (const [wd, day] of Object.entries(ROUTINES[user] || {})) {
+      if (day && Number.isFinite(day.rev) && day.rev > (target.days?.[wd]?.rev || 0)) newer[wd] = day;
+    }
+    return applyRoutine(target, newer);
   } catch (err) {
     console.error(err);
     return [];
@@ -200,6 +233,7 @@ function toast(msg) {
 function persist() {
   if (saveDisabled) return;
   saveState(state);
+  sync.schedule();
   if (!persistenceAsked) {
     persistenceAsked = true;
     quiet(requestPersistence());
@@ -291,7 +325,8 @@ function morphElement(a, b) {
     case 'INPUT':
       if (a.type === 'checkbox' || a.type === 'radio') {
         a.checked = b.hasAttribute('checked');
-      } else if (a.type !== 'file' && !focused) {
+      } else if (a.type !== 'file' && !focused && !a.hasAttribute('data-keep-value')) {
+        // data-keep-value: el valor lo maneja solo el usuario (la contraseña no se dibuja).
         const v = b.getAttribute('value') ?? '';
         if (a.value !== v) a.value = v;
       }
@@ -374,6 +409,10 @@ function patch(html) {
 
 function render() {
   if (!state) return;
+  if (ui.login) {
+    patch(viewLogin());
+    return;
+  }
   let r = ui.route;
   if (r.name === 'ej' && !state.exercises[r.id]) r = { name: 'hoy' };
   let screen;
@@ -504,7 +543,7 @@ function viewHoy() {
         <p>Elegí qué ejercicios hacés cada día de la semana. En el gimnasio, registrá cada serie con su peso y sus repeticiones, y la próxima vez vas a ver si mejoraste.</p>
         <button type="button" class="btn btn-accent" data-action="add-exercise">${icon('plus', 18, 2.4)}<span>Agregar ejercicio</span></button>
         ${ui.confirm === 'demo-load'
-          ? confirmBox('Los datos de ejemplo reemplazan tus ejercicios propios.', 'Cargar ejemplo', 'do-demo-load')
+          ? confirmBox(sync.user() ? DEMO_LOAD_LINKED : 'Los datos de ejemplo reemplazan tus ejercicios propios.', 'Cargar ejemplo', 'do-demo-load')
           : '<button type="button" class="btn btn-ghost" data-action="demo-load" data-focus="confirm">Probar con datos de ejemplo</button>'}
       </section>`;
   } else {
@@ -604,13 +643,17 @@ function hoyCard(id, date, plan, editing, wd, label) {
   return { html, complete, note: !!note };
 }
 
+// Con sesión, el ejemplo no pisa lo real: se guarda aparte y vuelve al salir (ver do-demo-load).
+const DEMO_LOAD_LINKED = 'Mientras mirás el ejemplo, tus datos quedan guardados aparte y no se respalda nada. Al salir, vuelven.';
+const DEMO_EXIT_LINKED = 'Se borran los datos de ejemplo y vuelven los tuyos.';
+
 function demoNotice() {
   return `
     <section class="notice" aria-label="Datos de ejemplo">
-      <p><strong>Estás viendo datos de ejemplo.</strong> Probá registrar series y mirá el historial y el progreso.</p>
+      <p><strong>Estás viendo datos de ejemplo.</strong> Probá registrar series y mirá el historial y el progreso.${sync.user() ? ' Nada de esto se sube a tu perfil.' : ''}</p>
       ${ui.confirm === 'demo-exit'
-        ? confirmBox('Se borran los datos de ejemplo y queda tu rutina, sin ningún registro.', 'Sí, empezar', 'do-demo-exit')
-        : askButton('demo-exit', 'Empezar con mis datos', 'btn-sm btn-accent')}
+        ? confirmBox(sync.user() ? DEMO_EXIT_LINKED : 'Se borran los datos de ejemplo y queda tu rutina, sin ningún registro.', 'Sí, empezar', 'do-demo-exit')
+        : askButton('demo-exit', sync.user() ? 'Volver a mis datos' : 'Empezar con mis datos', 'btn-sm btn-accent')}
     </section>`;
 }
 
@@ -1393,29 +1436,35 @@ function viewAjustes() {
     install = '<p>Si tu navegador lo permite, buscá <strong>Instalar app</strong> o <strong>Agregar a la pantalla de inicio</strong> en su menú.</p>';
   }
 
+  const linked = !!sync.user();
   const importConfirm = ui.confirm === 'import' && ui.pendingImport
-    ? confirmBox(`Vas a reemplazar todos tus datos por los del archivo «${esc(ui.pendingImport.name)}». Lo que tenés ahora en este teléfono se pierde.`, 'Reemplazar', 'do-import', true)
+    ? confirmBox(linked
+      ? `Vas a reemplazar todos tus datos por los del archivo «${esc(ui.pendingImport.name)}», en este teléfono y en tu perfil. Lo que tenés ahora se pierde.`
+      : `Vas a reemplazar todos tus datos por los del archivo «${esc(ui.pendingImport.name)}». Lo que tenés ahora en este teléfono se pierde.`, 'Reemplazar', 'do-import', true)
     : '';
 
   const demo = state.demo
-    ? `<p>Estás viendo datos de ejemplo.</p>
+    ? `<p>Estás viendo datos de ejemplo.${linked ? ' No se suben a tu perfil.' : ''}</p>
        ${ui.confirm === 'demo-exit'
-         ? confirmBox('Se borran los datos de ejemplo y queda tu rutina, sin ningún registro.', 'Borrar ejemplo', 'do-demo-exit', true)
-         : askButton('demo-exit', 'Borrar datos de ejemplo', 'btn-ghost')}`
-    : `<p>Cargá 8 semanas de entrenamientos inventados para ver cómo funciona la app.</p>
+         ? confirmBox(linked ? DEMO_EXIT_LINKED : 'Se borran los datos de ejemplo y queda tu rutina, sin ningún registro.', 'Borrar ejemplo', 'do-demo-exit', true)
+         : askButton('demo-exit', linked ? 'Volver a mis datos' : 'Borrar datos de ejemplo', 'btn-ghost')}`
+    : `<p>Cargá 8 semanas de entrenamientos inventados para ver cómo funciona la app.${linked ? ' No se suben a tu perfil: al salir vuelven tus datos.' : ''}</p>
        ${ui.confirm === 'demo-load'
-         ? confirmBox('Los datos de ejemplo reemplazan todo lo que tenés cargado. Si querés conservarlo, exportá una copia antes.', 'Cargar ejemplo', 'do-demo-load', true)
+         ? confirmBox(linked ? DEMO_LOAD_LINKED : 'Los datos de ejemplo reemplazan todo lo que tenés cargado. Si querés conservarlo, exportá una copia antes.', 'Cargar ejemplo', 'do-demo-load', !linked)
          : askButton('demo-load', 'Cargar datos de ejemplo', 'btn-ghost')}`;
 
   const body = `
+    ${accountCard()}
     <section class="card" aria-labelledby="h-install">
       <h2 class="card-title" id="h-install">Instalar</h2>
       ${install}
     </section>
     <section class="card" aria-labelledby="h-backup">
       <h2 class="card-title" id="h-backup">Copia de seguridad</h2>
-      <p>Tus datos se guardan solo en este teléfono. Exportá una copia de vez en cuando y guardala en otro lado.</p>
-      <p class="hint">Las fotos propias no van en la copia.</p>
+      <p>${linked
+        ? 'Tus datos se respaldan solos en tu perfil. Igual podés exportar una copia y guardarla en otro lado. Si importás una, reemplaza lo de tu perfil.'
+        : 'Tus datos se guardan solo en este teléfono. Exportá una copia de vez en cuando y guardala en otro lado.'}</p>
+      <p class="hint">Las fotos propias no van en la copia${linked ? ' ni en el respaldo: quedan solo en este teléfono' : ''}.</p>
       <div class="row">
         <button type="button" class="btn btn-ghost" data-action="export">${icon('download', 18)}<span>Exportar</span></button>
         <label class="btn btn-ghost file-btn">${icon('upload', 18)}<span>Importar</span>
@@ -1431,18 +1480,331 @@ function viewAjustes() {
     </section>
     <section class="card" aria-labelledby="h-clear">
       <h2 class="card-title bad" id="h-clear">Borrar todo</h2>
-      <p>Borra tu rutina, tus registros, tus ejercicios propios y tus fotos.</p>
+      <p>Borra tu rutina, tus registros, tus ejercicios propios y tus fotos${linked ? ', también del respaldo de tu perfil' : ''}.</p>
       ${ui.confirm === 'clear-all'
-        ? confirmBox('Se borra todo lo que cargaste en este teléfono y la rutina vuelve a la original. No se puede deshacer.', 'Borrar todo', 'do-clear-all', true)
+        ? confirmBox(linked
+          ? 'Se borra todo lo de tu perfil, en este teléfono y en el servidor, y la rutina vuelve a la original. No se puede deshacer.'
+          : 'Se borra todo lo que cargaste en este teléfono y la rutina vuelve a la original. No se puede deshacer.', 'Borrar todo', 'do-clear-all', true)
         : askButton('clear-all', 'Borrar todos los datos', 'btn-danger-ghost')}
     </section>
-    <p class="foot">Mi Gym funciona sin conexión y no usa cuentas ni servidores.</p>`;
+    <p class="foot">${linked
+      ? 'Mi Gym funciona sin conexión. Con internet, tus datos se respaldan en tu perfil.'
+      : 'Mi Gym funciona sin conexión y guarda tus datos en este teléfono.'}</p>`;
 
   return `
     <div class="screen" data-key="ajustes">
       ${topHeader('Mi Gym', 'Ajustes')}
       <main class="scroll" data-scroll="ajustes">${body}</main>
     </div>`;
+}
+
+/* ---------- Cuenta y entrada ---------- */
+
+/** "hace un momento", "hace 5 min", "hace 3 h" o "el 12 dic". */
+function ago(ms) {
+  const sec = Math.max(0, (Date.now() - ms) / 1000);
+  if (sec < 60) return 'hace un momento';
+  const min = Math.floor(sec / 60);
+  if (min < 60) return `hace ${min} min`;
+  const h = Math.floor(min / 60);
+  if (h < 24) return `hace ${h} h`;
+  return `el ${fmtDateY(toISO(new Date(ms)))}`;
+}
+
+/** Texto y color del estado del respaldo. */
+function syncLine(st) {
+  const msg = String(st.message || '').replace(/\.\s*$/, '');
+  switch (st.kind) {
+    case 'syncing':
+      return { cls: 'busy', text: st.pending ? 'Subiendo…' : 'Buscando cambios…' };
+    case 'offline':
+      return st.pending
+        ? { cls: 'wait', text: 'Sin conexión: se sube cuando vuelva' }
+        : { cls: 'wait', text: `Sin conexión${st.at ? ` · respaldado ${ago(st.at)}` : ''}` };
+    case 'error':
+      return { cls: 'bad', text: `No se pudo respaldar (${msg || 'error del servidor'}). Se vuelve a intentar solo.` };
+    case 'nosession':
+      return { cls: 'bad', text: 'Tu sesión venció: entrá de nuevo para seguir respaldando. Lo de este teléfono no se borra.' };
+    case 'demo':
+      return { cls: 'wait', text: 'Estás viendo datos de ejemplo: no se suben a tu perfil.' };
+    default:
+      if (st.pending) return { cls: 'pend', text: 'Hay cambios por subir.' };
+      return st.at ? { cls: 'ok', text: `Respaldado ${ago(st.at)}` } : { cls: 'wait', text: 'Todavía no se respaldó.' };
+  }
+}
+
+function accountCard() {
+  const user = sync.user();
+  if (!user) {
+    if (!saveDisabled) return '';
+    return `
+      <section class="card" aria-labelledby="h-account">
+        <h2 class="card-title" id="h-account">Cuenta</h2>
+        <p class="error">No se pudieron leer los datos de este teléfono. El respaldo queda en pausa para no pisar tu perfil: cerrá la app y abrila de nuevo.</p>
+      </section>`;
+  }
+  const st = sync.status();
+  const line = syncLine(st);
+  let logout;
+  if (ui.logoutBusy) {
+    logout = '<p class="hint" role="status">Subiendo lo que falta antes de salir…</p>';
+  } else if (ui.confirm === 'logout') {
+    logout = confirmBox('Se sube lo que falte y se borran los datos de este teléfono. Tus entrenamientos siguen guardados en tu perfil.', 'Cerrar sesión', 'do-logout', true);
+  } else if (ui.confirm === 'logout-force') {
+    logout = confirmBox('No se pudo subir todo: hay cambios que están solo en este teléfono. Si cerrás sesión igual, se pierden. Para conservarlos, exportá una copia antes.', 'Cerrar igual', 'do-logout-force', true);
+  } else {
+    logout = askButton('logout', 'Cerrar sesión', 'btn-danger-ghost');
+  }
+  const main = st.kind === 'nosession'
+    ? '<button type="button" class="btn btn-accent" data-action="account-login">Entrar de nuevo</button>'
+    : `<button type="button" class="btn btn-ghost" data-action="sync-now"${ui.logoutBusy ? ' disabled' : ''}>Sincronizar ahora</button>`;
+  return `
+    <section class="card account" aria-labelledby="h-account">
+      <h2 class="card-title" id="h-account">Cuenta</h2>
+      <p class="account-who">Entraste como <strong>${esc(user)}</strong></p>
+      <p class="sync-line sync-${line.cls}" role="status"><span class="sync-dot" aria-hidden="true"></span><span>${esc(line.text)}</span></p>
+      <div class="account-actions">
+        ${main}
+        ${logout}
+      </div>
+    </section>`;
+}
+
+function viewLogin() {
+  const reason = ui.login.reason;
+  const prev = sync.user();                    // con sesión vencida: quién estaba
+  const offline = navigator.onLine === false;
+  const lead = reason === 'expired' && prev
+    ? `Tu sesión venció. Entrá de nuevo como <strong>${esc(prev)}</strong> para seguir respaldando. Lo de este teléfono no se borra.`
+    : 'Entrá con tu usuario para que tus entrenamientos, tus notas y tus ajustes queden guardados en tu perfil.';
+  let notice = '';
+  if (offline && !prev) {
+    notice = `
+      <section class="notice" role="status">
+        <p><strong>Sin conexión.</strong> Para entrar la primera vez necesitás internet. Después, Mi Gym anda sin conexión en el gimnasio.</p>
+      </section>`;
+  } else if (offline) {
+    notice = '<p class="notice login-offline" role="status">Sin conexión: vas a poder entrar cuando vuelva.</p>';
+  }
+  const invalid = (ui.loginError && ui.loginInvalid ? ' aria-invalid="true"' : '')
+    + (ui.loginError ? ' aria-describedby="login-error"' : '');
+  return `
+    <div class="screen" data-key="entrar">
+      <main class="scroll login" data-scroll="entrar">
+        <div class="login-brand">
+          <span class="login-mark" aria-hidden="true">${icon('dumbbell', 34, 2.6)}</span>
+          <p class="eyebrow">Mi Gym</p>
+          <h1 class="title" tabindex="-1">Entrar</h1>
+          <p class="login-lead">${lead}</p>
+        </div>
+        ${notice}
+        <form class="card login-card" data-form="login" novalidate${ui.loginBusy ? ' aria-busy="true"' : ''}>
+          <div class="field">
+            <label for="login-user">Usuario</label>
+            <input id="login-user" name="username" type="text" value="${esc(ui.loginUser)}"
+              autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"
+              enterkeyhint="next" maxlength="40" required${invalid}${ui.loginBusy ? ' readonly' : ''}>
+          </div>
+          <div class="field">
+            <label for="login-pass">Contraseña</label>
+            <div class="pass-wrap">
+              <input id="login-pass" name="password" type="${ui.showPass ? 'text' : 'password'}"
+                autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false"
+                enterkeyhint="go" required data-keep-value${invalid}${ui.loginBusy ? ' readonly' : ''}>
+              <button type="button" class="pass-toggle" data-action="login-show-pass" aria-controls="login-pass"
+                aria-pressed="${ui.showPass}">Mostrar<span class="visually-hidden"> contraseña</span></button>
+            </div>
+          </div>
+          ${ui.loginError ? `<p class="error" id="login-error" role="alert">${esc(ui.loginError)}</p>` : ''}
+          <button type="submit" class="btn btn-accent btn-block btn-lg" data-focus="login-submit"${ui.loginBusy ? ' aria-disabled="true"' : ''}>
+            ${ui.loginBusy ? 'Entrando…' : 'Entrar'}
+          </button>
+          ${reason === 'expired' && prev ? `<p class="hint">Si entrás con otro usuario, se borra de este teléfono lo de ${esc(prev)} que no se haya subido.</p>` : ''}
+        </form>
+        ${reason === 'expired' && prev ? '<button type="button" class="btn btn-quiet" data-action="login-skip">Seguir sin respaldar</button>' : ''}
+        <p class="foot">¿No tenés usuario? Pedíselo a quien administra la app.</p>
+      </main>
+    </div>`;
+}
+
+function showLogin(reason) {
+  if (ui.login) return;
+  // En iOS el campo con foco no siempre avisa al salir: se guarda a mano lo que se estaba escribiendo.
+  const active = document.activeElement;
+  if (active && active.matches && active.matches('input[data-field]')) commitSetInput(active);
+  ui.login = { reason };
+  ui.loginUser = sync.user() || ui.loginUser;
+  ui.loginError = '';
+  ui.loginBusy = false;
+  ui.confirm = null;
+  render();
+}
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function doLogin() {
+  if (ui.loginBusy) return;
+  const userEl = document.getElementById('login-user');
+  const passEl = document.getElementById('login-pass');
+  const usuario = (userEl ? userEl.value : ui.loginUser).trim().toLowerCase();
+  const clave = passEl ? passEl.value : '';
+  ui.loginUser = usuario;
+  if (!usuario || !clave) {
+    ui.loginError = !usuario ? 'Escribí tu usuario.' : 'Escribí tu contraseña.';
+    ui.loginInvalid = true;
+    ui.focusAfter = !usuario ? 'login-user' : 'login-pass';
+    render();
+    return;
+  }
+  ui.loginError = '';
+  ui.loginBusy = true;
+  render();
+  try {
+    const res = await api.login(usuario, clave);
+    if (passEl) passEl.value = '';
+    await enterAs(res.usuario);
+  } catch (err) {
+    ui.loginBusy = false;
+    ui.loginInvalid = !!err && err.status === 401;
+    ui.loginError = err && err.status === 0
+      ? 'No hay conexión. Para entrar necesitás internet.'
+      : (err && err.message) || 'No se pudo entrar. Probá de nuevo.';
+    ui.focusAfter = 'login-pass';
+    render();
+  }
+}
+
+/** Ya entró: si el teléfono era de otro usuario se borra, y se trae el perfil. */
+async function enterAs(usuario) {
+  const prev = sync.user();
+  if (prev && prev !== usuario) {
+    sync.stop();
+    await wipeLocal();
+  }
+  try { localStorage.removeItem(LOGOUT_KEY); } catch { /* nada */ }
+  await sync.signIn(usuario);
+  const loaded = loadRoutine(state);
+  if (loaded.length) persist();
+  // La primera vez se espera un poco a que lleguen los datos, para no mostrar la app vacía y
+  // llenarla un segundo después. Si tarda, sigue en segundo plano.
+  await Promise.race([sync.syncNow(), wait(8000)]);
+  ui.login = null;
+  ui.loginBusy = false;
+  ui.loginError = '';
+  ui.showPass = false;
+  ui.date = today();
+  render();
+  toast(`Entraste como ${usuario}.`);
+}
+
+/** Al reabrir sin sesión guardada: si la cookie sigue viva (se borraron los datos del sitio), entra sola. */
+async function tryResume() {
+  let loggedOut = false;
+  try { loggedOut = localStorage.getItem(LOGOUT_KEY) === '1'; } catch { /* nada */ }
+  if (navigator.onLine === false) return;
+  if (loggedOut) {
+    // El cierre de sesión anterior no llegó al servidor: se reintenta y no se entra sola.
+    try {
+      await api.logout();
+      localStorage.removeItem(LOGOUT_KEY);
+    } catch { /* se reintenta la próxima vez */ }
+    return;
+  }
+  try {
+    const me = await api.me();
+    if (!ui.login || ui.loginBusy || sync.user()) return;
+    ui.loginBusy = true;
+    ui.loginUser = me.usuario;
+    render();
+    await enterAs(me.usuario);
+  } catch {
+    if (ui.login && ui.loginBusy && !sync.user()) {
+      ui.loginBusy = false;
+      render();
+    }
+  }
+}
+
+/**
+ * La sincronización trae un estado nuevo (lo del servidor o la combinación): se migra, se le
+ * aplica la rutina y queda guardado en el teléfono antes de que sync.js guarde la base nueva.
+ */
+async function adoptState(next) {
+  migrate(next, BASE_EXERCISES);
+  loadRoutine(next);
+  state = next;
+  if (timer && !state.exercises[timer.exId]) stopTimer();
+  if (!saveDisabled) {
+    saveState(state);
+    await flush();
+  }
+  render();
+}
+
+/** Borra todo lo de este teléfono: estado, fotos y descanso. No toca la meta de sync. */
+async function wipeLocal() {
+  stopTimer();
+  dropAllPhotoURLs();
+  state = freshState(BASE_EXERCISES);
+  ui.confirm = null;
+  ui.editPlan = false;
+  ui.addTo = null;
+  ui.histSel = null;
+  ui.noteEdit = null;
+  ui.pendingImport = null;
+  ui.date = today();
+  try { localStorage.removeItem(TIMER_KEY); } catch { /* nada */ }
+  try { await clearState(); } catch (err) { console.error(err); }
+  try { await clearPhotos(); } catch { /* sin fotos */ }
+}
+
+async function startLogout() {
+  if (ui.logoutBusy) return;
+  ui.logoutBusy = true;
+  ui.confirm = null;
+  render();
+  // Durante el ejemplo, primero vuelve lo real para poder subirlo.
+  if (state.demo) leaveDemo();
+  if (sync.hasPending() && !sync.isExpired()) await Promise.race([sync.syncNow(), wait(15000)]);
+  ui.logoutBusy = false;
+  if (sync.hasPending()) {
+    ui.confirm = 'logout-force';
+    render();
+    return;
+  }
+  await finishLogout();
+}
+
+async function finishLogout() {
+  // Primero se corta la sincronización (que nada suba el teléfono vacío), después se borra
+  // lo local y al final se cierra en el servidor y se olvida la meta.
+  sync.stop();
+  await wipeLocal();
+  try { localStorage.setItem(LOGOUT_KEY, '1'); } catch { /* nada */ }
+  const closed = await sync.signOut();
+  if (closed) {
+    try { localStorage.removeItem(LOGOUT_KEY); } catch { /* nada */ }
+  }
+  ui.login = { reason: 'out' };
+  ui.loginUser = '';
+  ui.loginError = '';
+  ui.loginBusy = false;
+  ui.logoutBusy = false;
+  ui.route = { name: 'hoy' };
+  window.history.replaceState(null, '', '#hoy');
+  render();
+  toast('Cerraste sesión. Se borraron los datos de este teléfono.');
+}
+
+/** Sale del ejemplo. Con sesión vuelve lo real (guardado aparte); sin sesión queda la rutina vacía. */
+function leaveDemo() {
+  const real = sync.user() ? sync.takeHeld() : null;
+  resetTo(real ? migrate(real, BASE_EXERCISES) : freshState(BASE_EXERCISES));
+  if (sync.user()) quiet(sync.dropHeld());
+  else quiet(clearPhotos());
+  persist();
+  quiet(sync.syncNow());                       // se retoma ya (y el estado deja de decir "ejemplo")
+  return !!real;
 }
 
 /* ---------- Descanso ---------- */
@@ -1679,23 +2041,30 @@ const actions = {
     if (hasUserData()) { ui.confirm = 'demo-load'; render(); return; }
     actions['do-demo-load']();
   },
-  'do-demo-load'() {
+  async 'do-demo-load'() {
+    // Con sesión, lo real se guarda aparte (en la meta de sync) y no se borran las fotos: al salir
+    // del ejemplo vuelve todo. Mientras `state.demo` sea true, sync.js no sube ni baja nada.
+    if (sync.user()) {
+      if (!state.demo) await sync.holdForDemo(state);
+    } else {
+      quiet(clearPhotos());
+    }
     resetTo(demoState(today(), BASE_EXERCISES));
-    quiet(clearPhotos());
     persist();
+    quiet(sync.syncNow());                       // sin pedidos: solo pasa el estado a "ejemplo"
     toast('Cargamos 8 semanas de datos de ejemplo.');
     if (ui.route.name === 'hoy') render();
     else location.hash = '#hoy';
   },
   'do-demo-exit'() {
-    resetTo(freshState(BASE_EXERCISES));
-    quiet(clearPhotos());
-    commit();
-    toast('Listo. Quedó tu rutina, sin registros.');
+    const back = leaveDemo();
+    render();
+    toast(back ? 'Listo. Volvieron tus datos.' : 'Listo. Quedó tu rutina, sin registros.');
   },
   'do-clear-all'() {
     resetTo(freshState(BASE_EXERCISES));
     quiet(clearPhotos());
+    quiet(sync.dropHeld());
     commit();
     toast('Se borraron todos los datos.');
   },
@@ -1704,8 +2073,9 @@ const actions = {
     const imported = ui.pendingImport.state;
     ui.pendingImport = null;
     resetTo(imported);
+    quiet(sync.dropHeld());
     commit();
-    toast('Datos importados.');
+    toast(sync.user() ? 'Datos importados. Se suben a tu perfil.' : 'Datos importados.');
   },
 
   step(el) {
@@ -1890,6 +2260,28 @@ const actions = {
     quiet(Promise.resolve(p.userChoice).finally(render));
   },
   export() { doExport(); },
+
+  'login-show-pass'() {
+    ui.showPass = !ui.showPass;
+    render();
+  },
+  'login-skip'() {
+    ui.login = null;
+    ui.loginError = '';
+    render();
+    toast('Seguís sin respaldar. Podés entrar desde Ajustes.');
+  },
+  'account-login'() { showLogin('expired'); },
+  async 'sync-now'() {
+    await sync.syncNow();
+    const st = sync.status();
+    if (st.kind === 'ok' && !st.pending) toast('Listo: está todo respaldado.');
+    else if (st.kind === 'offline') toast('Sin conexión: se sube cuando vuelva.');
+    else if (st.kind === 'error') toast('No se pudo respaldar. Se vuelve a intentar solo.');
+    render();
+  },
+  'do-logout'() { quiet(startLogout()); },
+  'do-logout-force'() { quiet(finishLogout()); },
 };
 
 function createExercise() {
@@ -1999,6 +2391,8 @@ function bindEvents() {
       commitNoteInput(el);
     } else if (el.id === 'new-ex-name') {
       ui.newName = el.value;
+    } else if (el.id === 'login-user') {
+      ui.loginUser = el.value;
     }
   });
 
@@ -2006,6 +2400,9 @@ function bindEvents() {
     if (e.target.matches('[data-form="new-ex"]')) {
       e.preventDefault();
       createExercise();
+    } else if (e.target.matches('[data-form="login"]')) {
+      e.preventDefault();
+      quiet(doLogin());
     }
   });
 
@@ -2026,9 +2423,12 @@ function bindEvents() {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') {
       quiet(flush());
+      // Se va a otra app (por ejemplo a poner música): se intenta subir ya lo pendiente.
+      if (sync.hasPending()) quiet(sync.syncNow());
       return;
     }
     tick();
+    sync.wake();
     const t = today();
     if (t !== lastToday) {
       if (ui.date === lastToday) ui.date = t;
@@ -2037,6 +2437,21 @@ function bindEvents() {
     }
   });
   window.addEventListener('pagehide', () => quiet(flush()));
+
+  // La conexión va y viene en el gimnasio: al volver se sube lo pendiente.
+  window.addEventListener('online', () => {
+    quiet(sync.syncNow());
+    if (ui.login) render();
+  });
+  window.addEventListener('offline', () => {
+    quiet(sync.syncNow());
+    if (ui.login) render();
+  });
+
+  // "Respaldado hace 2 min" se mantiene al día mientras se mira Ajustes.
+  setInterval(() => {
+    if (!ui.login && ui.route.name === 'ajustes' && document.visibilityState === 'visible') render();
+  }, 30000);
 
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
@@ -2071,6 +2486,12 @@ async function boot() {
     console.error(err);
     loadFailed = true;
   }
+  let meta = null;
+  try {
+    meta = await loadMeta();
+  } catch (err) {
+    console.error(err);
+  }
   try {
     state = saved ? migrate(saved, BASE_EXERCISES) : freshState(BASE_EXERCISES);
   } catch (err) {
@@ -2081,15 +2502,27 @@ async function boot() {
   // Si no se pudieron leer los datos, no se guarda nada para no pisarlos.
   saveDisabled = loadFailed;
 
-  // Días de routine.js que este teléfono todavía no tenía.
-  const loadedDays = loadRoutine(state);
+  // Con datos ilegibles no se sincroniza: se subiría un estado vacío encima del perfil.
+  // Si hay sesión pero el teléfono perdió el estado (el navegador borró los datos), se toma
+  // como primera entrada: se trae lo del servidor en vez de subir un estado vacío.
+  if (meta && !saved && !loadFailed) meta = { ...meta, rev: null, base: null };
+  sync.init(loadFailed ? null : meta);
+
+  // Días de la rutina del usuario que este teléfono todavía no tenía.
+  const loadedDays = sync.user() ? loadRoutine(state) : [];
   if (loadedDays.length && !saveDisabled) saveState(state);
+
+  // Sin sesión guardada se pide entrar (salvo que no se puedan leer los datos: ahí la app
+  // sigue como antes, sin respaldo).
+  if (!sync.user() && !loadFailed) ui.login = { reason: 'first' };
 
   bindEvents();
   restoreTimer();
   onHashChange(true);
   if (loadFailed) toast('No se pudieron leer tus datos guardados. Lo que hagas ahora no se va a guardar.');
   else if (loadedDays.length) toast(`Rutina cargada: ${loadedDays.map((wd) => dayName(wd).toLowerCase()).join(', ')}.`);
+  if (sync.user()) quiet(sync.syncNow());
+  else if (ui.login) quiet(tryResume());
   registerServiceWorker();
 }
 

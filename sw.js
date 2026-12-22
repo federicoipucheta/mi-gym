@@ -2,7 +2,7 @@
 // Estrategia: red primero con 3 s de espera; si falla o tarda, la caché.
 // Lo que llega bien de la red actualiza la caché.
 
-const CACHE_VERSION = 'v7';
+const CACHE_VERSION = 'v8';
 const CACHE = 'mi-gym-' + CACHE_VERSION;
 const NETWORK_TIMEOUT_MS = 3000;
 
@@ -18,6 +18,7 @@ const SHELL_PATHS = [
   'js/store.js',
   'js/library.js',
   'js/routine.js',
+  'js/sync.js',
   'manifest.webmanifest',
   'icons/icon-180.png',
   'icons/icon-192.png',
@@ -29,6 +30,12 @@ const SHELL_PATHS = [
 ];
 const SHELL_URLS = SHELL_PATHS.map((p) => new URL(p, BASE).href);
 const INDEX_URL = new URL('index.html', BASE).href;
+// La API (perfiles y respaldo) nunca pasa por el service worker: ni caché ni respuesta propia.
+const API_URL = new URL('api/', BASE).href;
+
+function isApi(url) {
+  return url.href.startsWith(API_URL) || url.pathname.startsWith('/api/') || url.pathname === '/api';
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -65,9 +72,11 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
-  // Solo GET del mismo origen; el resto pasa sin tocarlo.
+  const url = new URL(req.url);
+  // La API, lo que no sea GET y lo de otros orígenes pasan sin tocarlos.
+  if (isApi(url)) return;
   if (req.method !== 'GET') return;
-  if (new URL(req.url).origin !== self.location.origin) return;
+  if (url.origin !== self.location.origin) return;
   event.respondWith(handleGet(event, req));
 });
 

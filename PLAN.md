@@ -390,3 +390,130 @@ Al final, quien coordina revisa el resultado contra los requisitos de la secció
 - Imágenes de técnica para los ejercicios sin figura incluida: en la v1 se cubren con fotos propias.
 - Publicación en un hosting con HTTPS (hace falta para instalarla en el teléfono).
 - Sincronización entre dispositivos.
+
+## 13. Perfiles y respaldo en el VPS (v3)
+
+Aprobado por el dueño el 2026-12-21, con este camino: **todo en Coolify y el repo privado**.
+Se construye en la rama `perfiles` (worktree `gym-wt-perfiles`). El repo pasa a privado recién
+cuando todo esté probado y la app nueva ande en los dos teléfonos.
+
+Pedido: que sus cambios y anotaciones queden en su perfil, y que Euge use la app con sus propios
+datos. Cada uno usa su propio teléfono. Usuarios: `fede` y `euge`. Euge tiene una rutina propia que
+el dueño va a pasar; hasta entonces su perfil arranca sin rutina.
+
+### 13.1 Cómo queda
+
+- La app y los datos viven juntos en `https://gym.crossar.com.ar`. La dirección vieja de GitHub
+  Pages deja de usarse: el dueño instala la app de nuevo una vez y pasa sus datos (13.6).
+- Cada uno entra una sola vez en su teléfono con usuario y contraseña. La sesión dura 180 días y se
+  renueva sola con el uso.
+- La app sigue guardando todo en el teléfono y funciona sin conexión en el gimnasio. Con internet,
+  sube los cambios al servidor en segundo plano y baja los que haya. En Ajustes, "Cuenta" muestra
+  quién entró y el estado: "Respaldado hace 2 min", "Subiendo…" o "Sin conexión: se sube cuando vuelva".
+- Cada perfil tiene su rutina, su registro, sus notas y sus ajustes. Nadie ve los datos del otro.
+- No hay registro público: los usuarios se crean con un comando en la Terminal de Coolify.
+- Fotos propias: en esta versión siguen solo en el teléfono.
+
+### 13.2 Decisiones técnicas
+
+- **Servidor sin dependencias**: Node 24 con `node:http`, `node:sqlite` y `node:crypto`. El mismo
+  proceso sirve la app (archivos estáticos) y la API en `/api/`. Mismo origen: no hay CORS.
+- **Archivos estáticos**: solo `index.html`, `manifest.webmanifest`, `sw.js`, y las carpetas `js/`,
+  `css/`, `fonts/`, `icons/`, `media/`. Todo lo demás (`server/`, `tests/`, `PLAN.md`, `design/`,
+  `.git`, `tools/`…) da 404. Sin listar carpetas, sin `..`. `Cache-Control: no-cache` en `index.html`
+  y `sw.js`. Cabeceras de seguridad en todo: `Strict-Transport-Security` (solo en producción),
+  `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`, `X-Frame-Options: DENY`.
+- **Base**: SQLite en `DATA_DIR` (en Coolify, un volumen persistente montado en `/data`). Tablas:
+  `usuarios(usuario, hash, creado)`, `sesiones(token_hash, usuario, creado, vence)`,
+  `estados(usuario, rev, estado, actualizado)`. Copia diaria con `VACUUM INTO` en
+  `DATA_DIR/copias/gym-AAAA-MM-DD.db` al arrancar y cada 24 h, guardando las últimas 14. Sin cron.
+- **Contraseñas**: scrypt con sal, comparación en tiempo constante. **Sesión**: token aleatorio de
+  32 bytes en la cookie `gym_sesion` (`HttpOnly`, `SameSite=Lax`, `Path=/`, `Secure` en producción).
+  En la base se guarda solo el hash SHA-256 del token. Al usarla con menos de 90 días restantes se
+  extiende a 180.
+- **Protección de pedidos que cambian algo** (`POST`, `PUT`): exigen `Content-Type: application/json`
+  y, si viene la cabecera `Origin`, que sea igual a `APP_ORIGIN`. Cuerpo máximo 5 MB.
+- **Límite de intentos de entrada**: 5 fallidos por usuario y 20 por IP cada 15 minutos (en memoria).
+  La IP sale de `CF-Connecting-IP`, si no de `X-Forwarded-For`, si no del socket.
+- **Variables de entorno**: `PORT` (3000), `DATA_DIR` (`./.data` en desarrollo, `/data` en Coolify),
+  `APP_ORIGIN` (`https://gym.crossar.com.ar`), `NODE_ENV=production` en Coolify.
+- **Sincronización** del estado entero (el mismo JSON que hoy exporta Ajustes) con número de
+  versión `rev`. El teléfono guarda una copia de lo último que acordó con el servidor (la "base").
+  Si al subir hay una versión más nueva, combina en tres vías (13.4) y vuelve a subir.
+- **Rutinas por perfil**: `js/routine.js` exporta `ROUTINES = { fede: {...}, euge: {} }` y la app
+  aplica la del usuario que entró. Se sigue cargando igual: el dueño pasa la tabla y se agrega.
+- **Service worker**: nunca guarda en caché ni responde nada de `/api/`.
+
+### 13.3 Contrato de la API
+
+Todas las respuestas son JSON (`Content-Type: application/json; charset=utf-8`), salvo 204.
+Errores: `{ "error": "texto en español para mostrar" }`. Sin sesión válida: `401`.
+
+| Pedido | Cuerpo | Respuesta |
+|---|---|---|
+| `GET /api/salud` | — | `200 {"ok":true}` si la base responde; si no, `503` |
+| `POST /api/entrar` | `{"usuario","clave"}` | `200 {"usuario"}` y pone la cookie · `401` usuario o clave incorrectos (mismo mensaje para los dos) · `429` demasiados intentos |
+| `POST /api/salir` | `{}` | `204`, borra la sesión y la cookie (también sin sesión) |
+| `GET /api/yo` | — | `200 {"usuario"}` · `401` |
+| `GET /api/estado` | — | `200 {"rev", "estado", "actualizado"}`. Perfil nuevo: `{"rev":0, "estado":null, "actualizado":null}` |
+| `PUT /api/estado` | `{"baseRev", "estado"}` | Si `baseRev` es la `rev` actual: guarda, `rev+1`, `200 {"rev", "actualizado"}` · si no: `409 {"rev", "estado", "actualizado"}` con lo del servidor · `400` si `estado` no es un objeto · `413` si pasa 5 MB |
+
+El servidor no interpreta `estado`: lo guarda y lo devuelve tal cual. Un usuario solo puede leer y
+escribir el suyo. `actualizado` es ISO 8601.
+
+Comando de usuarios (en la Terminal de Coolify, o en local con `DATA_DIR`):
+`node server/usuarios.mjs agregar <usuario>` (crea el usuario con una contraseña aleatoria de 4
+palabras o 16 caracteres y la muestra una sola vez), `clave <usuario>` (genera una nueva y cierra sus
+sesiones), `listar`, `borrar <usuario>` (pide repetir el nombre). Usuarios: minúsculas, `a-z0-9`, 2 a 20.
+
+### 13.4 Sincronización en el teléfono (`js/sync.js`)
+
+- Guarda en el teléfono `{ usuario, rev, base }` (base = el estado acordado con el servidor la última
+  vez) aparte del estado de trabajo.
+- Cuándo sincroniza: al abrir la app, al volver a primer plano, al recuperar la conexión, y unos
+  segundos después de cada cambio guardado. Nunca bloquea la pantalla.
+- Subir: `PUT` con `baseRev = rev`. Con `200`, la base pasa a ser lo que se subió. Con `409`:
+  `mergeStates(base, local, remoto)` → se aplica en pantalla → se vuelve a subir con la `rev` nueva.
+- `mergeStates(base, local, remote)` es una función pura, con tests. Por cada entrada de
+  `exercises[id]`, `plan[dia]`, `days[dia]`, `log[fecha][ejercicio]` y `notes[fecha][ejercicio]`: si
+  lo local es igual a la base, gana lo remoto; si no, gana lo local (lo cambiado en este teléfono).
+  Una entrada borrada cuenta como cambio. Lo demás (`v`, `demo`) sale de lo local.
+- Primera entrada en un teléfono: si el servidor no tiene nada (`rev` 0), se sube lo del teléfono.
+  Si el servidor tiene datos y el teléfono no tiene registros propios, se toma lo del servidor. Si los
+  dos tienen, se combinan con base vacía (en conflicto gana lo del teléfono).
+- `401` en cualquier pedido: se muestra la pantalla de entrada; lo del teléfono no se borra.
+- Sin sesión y sin haber entrado nunca: pantalla de entrada (sin conexión, un aviso que lo explique).
+  Habiendo entrado antes y sin conexión: la app funciona normal y sincroniza cuando vuelva.
+- Cerrar sesión (Ajustes › Cuenta): intenta subir lo pendiente; si queda algo sin subir, avisa antes.
+  Al salir se borran los datos del teléfono.
+
+### 13.5 Archivos y reparto
+
+| Agente | Modelo | Archivos | Tarea |
+|---|---|---|---|
+| Servidor | Sonnet | `server/*`, `tests/server.test.mjs`, `package.json`, `serve.mjs` (se borra: `npm start` levanta `server/server.mjs` en local) | API y archivos estáticos según 13.2 y 13.3, base, copias, comando de usuarios. Tests contra el servidor real en un puerto libre y un `DATA_DIR` temporal |
+| Sincronización e interfaz | Opus | `js/sync.js`, `tests/sync.test.mjs`, `js/app.js`, `js/store.js`, `css/app.css`, `js/routine.js`, `sw.js` | 13.4, pantalla de entrada, Cuenta en Ajustes, rutina por perfil, `/api/` fuera del service worker |
+| Despliegue | Sonnet | `Dockerfile`, `.dockerignore`, `deploy/COOLIFY.md` | Imagen de `node:24-alpine` sin npm install, usuario `node`, volumen `/data`, health check a `/api/salud`. Guía paso a paso basada en las guías reales de Coolify y Cloudflare del dueño |
+
+Después, quien coordina: prueba de punta a punta en local (dos usuarios, sin conexión, conflicto),
+revisión, y el dueño sigue `deploy/COOLIFY.md`.
+
+### 13.6 Pasaje y cierre (en este orden)
+
+1. El dueño despliega en Coolify siguiendo `deploy/COOLIFY.md` y crea `fede` y `euge`.
+2. En el teléfono del dueño, en la app vieja (GitHub Pages): Ajustes › Exportar.
+3. Instala la app desde `https://gym.crossar.com.ar`, entra como `fede` e importa el archivo: se sube
+   a su perfil.
+4. Euge instala la app y entra como `euge`.
+5. Se prueba unos días (13.7). Recién ahí: el repo pasa a privado (la página de GitHub Pages se cae
+   sola) y se borra la app vieja del teléfono.
+
+### 13.7 Cómo se verifica
+
+- `npm test` pasa, incluidos `tests/server.test.mjs` y `tests/sync.test.mjs`: clave mala falla, sin
+  sesión no hay datos, un usuario no puede leer ni pisar lo del otro, `409` con versión vieja, la
+  combinación no pierde sesiones ni notas, los archivos fuera de la lista dan 404.
+- En local, dos navegadores con `fede`: cambios en los dos sin conexión, al volver se combinan.
+- Modo avión: registra series, vuelve la conexión y se suben solas.
+- `euge` entra y ve su perfil vacío, sin nada de `fede`.
+- Después de redesplegar en Coolify los datos siguen ahí, y existe la copia del día en `/data/copias/`.

@@ -344,7 +344,13 @@ test('la rutina real usa ejercicios que existen en la biblioteca', () => {
   assert.deepEqual(s.days[2].targets['curl-predicador'], { sets: 2, min: 10, max: 12, zone: 'Bíceps, cabeza corta', superset: null });
   assert.equal(s.days[4].targets['curl-predicador'].sets, 3, 'el mismo ejercicio con otro objetivo otro día');
   assert.equal(ids.size, BASE_EXERCISES.length, 'ids únicos en la biblioteca');
-  for (const b of BASE_EXERCISES) assert.ok(b.cues.length === 3 && b.errors.length === 3, `${b.id}: 3 claves y 3 errores`);
+  // Ejercicios de la planilla del coach de Euge que no sabemos con certeza cómo se hacen:
+  // van sin técnica hasta que ella lo diga, en vez de inventarla.
+  const sinTecnica = new Set(['horcajadas-step', 'conos-laterales', 'vitalizacion']);
+  for (const b of BASE_EXERCISES) {
+    if (sinTecnica.has(b.id)) assert.ok(!b.cues.length && !b.errors.length, `${b.id}: sin técnica a propósito`);
+    else assert.ok(b.cues.length === 3 && b.errors.length === 3, `${b.id}: 3 claves y 3 errores`);
+  }
   assert.equal(s.exercises[s.plan[1][6]].name, 'Extensión de tríceps sobre la cabeza en polea');
 });
 
@@ -477,4 +483,20 @@ test('importData rechaza notes mal formado y acepta copias sin notes', () => {
   const old = JSON.parse(exportData(s));
   delete old.notes;
   assert.deepEqual(importData(JSON.stringify(old), BASE).notes, {});
+});
+
+test('la rutina de euge: lunes a viernes, ejercicios de la biblioteca y superseries', async () => {
+  const { ROUTINES } = await import('../js/routine.js');
+  const euge = ROUTINES.euge;
+  const ids = new Set(BASE_EXERCISES.map((b) => b.id));
+  assert.deepEqual(Object.keys(euge).map(Number), [1, 2, 3, 4, 5]);
+  for (const day of Object.values(euge)) {
+    for (const it of day.items) assert.ok(ids.has(it.id), `falta "${it.id}" en la biblioteca`);
+  }
+  const s = freshState(BASE_EXERCISES);
+  assert.deepEqual(applyRoutine(s, euge), [1, 2, 3, 4, 5]);
+  assert.deepEqual(Object.values(planLabels(s, 1)), ['A1', 'A2', 'A3', 'B1', 'B2', 'C1', 'C2']);
+  assert.deepEqual(Object.values(planLabels(s, 4)), ['A1', 'A2', 'A3', 'A4', 'B1', 'B2', 'B3']);
+  assert.deepEqual(s.days[2].targets.banca, { sets: 4, min: 6, max: 12, zone: 'Press banco · series de 12, 6, 12 y 6', superset: 'A' });
+  assert.equal(s.days[1].targets['horcajadas-step'].min, 40);
 });
