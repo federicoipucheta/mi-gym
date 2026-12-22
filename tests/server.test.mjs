@@ -88,15 +88,16 @@ test('429 después de 5 fallos de un mismo usuario', async () => {
   assert.ok((await r.r.json()).error);
 });
 
-test('el límite por IP usa CF-Connecting-IP', async () => {
-  const h = { 'CF-Connecting-IP': '203.0.113.9' };
+test('el límite por IP usa el último X-Forwarded-For (el que agrega el proxy)', async () => {
+  // El que pide puede inventar valores a la izquierda y CF-Connecting-IP: no tienen que servirle.
+  const h = (i) => ({ 'X-Forwarded-For': `10.0.0.${i}, 203.0.113.9`, 'CF-Connecting-IP': `198.51.100.${i}` });
   for (let i = 0; i < 20; i++) {
-    const r = await entrar('u' + (i % 4) + 'zz'.repeat(i % 2) + i, 'x', { headers: h });
+    const r = await entrar('u' + (i % 4) + 'zz'.repeat(i % 2) + i, 'x', { headers: h(i) });
     assert.equal(r.r.status, 401);
   }
-  assert.equal((await entrar('fede', 'clave-de-fede', { headers: h })).r.status, 429);
+  assert.equal((await entrar('fede', 'clave-de-fede', { headers: h(99) })).r.status, 429);
   // Otra IP sigue pudiendo entrar.
-  assert.equal((await entrar('fede', 'clave-de-fede', { headers: { 'CF-Connecting-IP': '203.0.113.10' } })).r.status, 200);
+  assert.equal((await entrar('fede', 'clave-de-fede', { headers: { 'X-Forwarded-For': '203.0.113.10' } })).r.status, 200);
 });
 
 test('estado: inicial rev 0, PUT correcto, 409 con baseRev viejo', async () => {

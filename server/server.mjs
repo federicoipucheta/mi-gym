@@ -35,11 +35,21 @@ function leerCookie(req, nombre) {
   return null;
 }
 
-function ipDe(req) {
-  const cf = req.headers['cf-connecting-ip'];
-  if (cf) return String(cf).trim();
+// IP de quien hace el pedido, para el límite de intentos.
+// - CF-Connecting-IP solo vale si la app está detrás del proxy de Cloudflare (TRUST_CLOUDFLARE=1):
+//   sin el proxy, cualquiera puede mandar esa cabecera inventada.
+// - Si no, el ÚLTIMO valor de X-Forwarded-For: lo agrega el proxy de Coolify (Traefik), el más
+//   cercano, y el que hace el pedido no lo puede elegir. Los valores de más a la izquierda sí.
+function ipDe(req, trustCloudflare) {
+  if (trustCloudflare) {
+    const cf = req.headers['cf-connecting-ip'];
+    if (cf) return String(cf).trim();
+  }
   const xff = req.headers['x-forwarded-for'];
-  if (xff) return String(xff).split(',')[0].trim();
+  if (xff) {
+    const partes = String(xff).split(',').map((x) => x.trim()).filter(Boolean);
+    if (partes.length) return partes[partes.length - 1];
+  }
   return req.socket.remoteAddress || 'desconocida';
 }
 
@@ -76,7 +86,7 @@ async function leerJson(req) {
   }
 }
 
-export function createServer({ dataDir, appOrigin, production = false } = {}) {
+export function createServer({ dataDir, appOrigin, production = false, trustCloudflare = false } = {}) {
   if (!dataDir) throw new Error('Falta dataDir');
   const origen = appOrigin || 'http://localhost:3000';
   const db = openDb(dataDir);
@@ -165,7 +175,7 @@ export function createServer({ dataDir, appOrigin, production = false } = {}) {
       const cuerpo = await leerJson(req);
       const usuario = typeof cuerpo.usuario === 'string' ? cuerpo.usuario.trim().toLowerCase().slice(0, 40) : '';
       const clave = typeof cuerpo.clave === 'string' ? cuerpo.clave : '';
-      const ip = ipDe(req);
+      const ip = ipDe(req, trustCloudflare);
       if (limitador.bloqueado(usuario, ip)) {
         throw new ErrorHttp(429, 'Demasiados intentos. Probá de nuevo en unos minutos.');
       }
@@ -291,7 +301,8 @@ if (directo) {
   const appOrigin =
     process.env.APP_ORIGIN || (production ? 'https://gym.crossar.com.ar' : `http://localhost:${port}`);
 
-  const server = createServer({ dataDir, appOrigin, production });
+  const trustCloudflare = process.env.TRUST_CLOUDFLARE === '1';
+  const server = createServer({ dataDir, appOrigin, production, trustCloudflare });
   server.listen(port, () => {
     console.log(`Mi Gym escuchando en el puerto ${port}`);
     console.log(`Datos: ${dataDir} · Origen: ${appOrigin}${production ? ' · producción' : ''}`);

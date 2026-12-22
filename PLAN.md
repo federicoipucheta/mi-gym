@@ -543,7 +543,9 @@ el dueño va a pasar; hasta entonces su perfil arranca sin rutina.
 - **Protección de pedidos que cambian algo** (`POST`, `PUT`): exigen `Content-Type: application/json`
   y, si viene la cabecera `Origin`, que sea igual a `APP_ORIGIN`. Cuerpo máximo 5 MB.
 - **Límite de intentos de entrada**: 5 fallidos por usuario y 20 por IP cada 15 minutos (en memoria).
-  La IP sale de `CF-Connecting-IP`, si no de `X-Forwarded-For`, si no del socket.
+  La IP sale del último valor de `X-Forwarded-For` (lo agrega el proxy de Coolify y no se puede
+  inventar); `CF-Connecting-IP` solo con `TRUST_CLOUDFLARE=1`, si algún día va detrás del proxy de
+  Cloudflare. El registro `gym` va en DNS only, como los demás subdominios.
 - **Variables de entorno**: `PORT` (3000), `DATA_DIR` (`./.data` en desarrollo, `/data` en Coolify),
   `APP_ORIGIN` (`https://gym.crossar.com.ar`), `NODE_ENV=production` en Coolify.
 - **Sincronización** del estado entero (el mismo JSON que hoy exporta Ajustes) con número de

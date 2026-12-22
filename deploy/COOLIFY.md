@@ -24,14 +24,14 @@ Guía paso a paso, de cero a la app andando en `https://gym.crossar.com.ar`. Al 
 ## Paso 1 — DNS en Cloudflare
 
 1. Cloudflare → `crossar.com.ar` → **DNS → Records → Add record**.
-2. Tipo **A**, Name `gym`, IPv4 `<IP-DEL-VPS>`, **Proxy status: Proxied** (nube naranja).
-3. **SSL/TLS → Overview**: verificá que el modo sea **Full**. Vale para todo `crossar.com.ar`, así
-   que si integracion ya anda, seguramente ya está así y no hay que tocar nada. (Coolify no siempre
-   llega a emitir el certificado de Let's Encrypt a tiempo; con Cloudflare en el medio el navegador
-   igual ve un certificado válido.)
+2. Tipo **A**, Name `gym`, IPv4 `<IP-DEL-VPS>` (la misma que tienen `integracion` y `cyber`),
+   **Proxy status: DNS only** (nube gris), igual que los otros subdominios.
+3. Nada más: Coolify saca solo el certificado HTTPS de Let's Encrypt cuando le cargás el dominio
+   (Paso 2).
 
-> **Nunca uses "Flexible"**: deja el tramo Cloudflare → VPS en HTTP plano, y acá viajan
-> contraseñas. Tampoco hace falta "Full (strict)" para empezar.
+> Si algún día se lo pasa a **Proxied** (nube naranja): el modo de **SSL/TLS** tiene que ser
+> **Full**, nunca "Flexible" (acá viajan contraseñas), y en Coolify hay que agregar la variable
+> `TRUST_CLOUDFLARE=1` para que el límite de intentos vea la IP real de cada uno.
 
 ---
 
