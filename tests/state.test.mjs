@@ -485,18 +485,24 @@ test('importData rechaza notes mal formado y acepta copias sin notes', () => {
   assert.deepEqual(importData(JSON.stringify(old), BASE).notes, {});
 });
 
-test('la rutina de euge: lunes a viernes, ejercicios de la biblioteca y superseries', async () => {
+test('la rutina de euge es la de fede y pisa la que tenía (rev 1, lunes a viernes)', async () => {
   const { ROUTINES } = await import('../js/routine.js');
-  const euge = ROUTINES.euge;
-  const ids = new Set(BASE_EXERCISES.map((b) => b.id));
-  assert.deepEqual(Object.keys(euge).map(Number), [1, 2, 3, 4, 5]);
-  for (const day of Object.values(euge)) {
-    for (const it of day.items) assert.ok(ids.has(it.id), `falta "${it.id}" en la biblioteca`);
-  }
+  const { fede, euge } = ROUTINES;
+  // Lo que ya tenía cargado en el teléfono: su rutina anterior, todos los días en rev 1.
   const s = freshState(BASE_EXERCISES);
-  assert.deepEqual(applyRoutine(s, euge), [1, 2, 3, 4, 5]);
-  assert.deepEqual(Object.values(planLabels(s, 1)), ['A1', 'A2', 'A3', 'B1', 'B2', 'C1', 'C2']);
-  assert.deepEqual(Object.values(planLabels(s, 4)), ['A1', 'A2', 'A3', 'A4', 'B1', 'B2', 'B3']);
-  assert.deepEqual(s.days[2].targets.banca, { sets: 4, min: 6, max: 12, zone: 'Press banco · series de 12, 6, 12 y 6', superset: 'A' });
-  assert.equal(s.days[1].targets['horcajadas-step'].min, 40);
+  const vieja = {};
+  for (let wd = 1; wd <= 5; wd++) vieja[wd] = { rev: 1, name: `Día ${wd}`, items: [{ id: 'sentadilla', sets: 4, reps: 12 }] };
+  applyRoutine(s, vieja);
+  // Como en loadRoutine de app.js: solo los días con un rev más nuevo.
+  const newer = Object.fromEntries(Object.entries(euge).filter(([wd, d]) => d.rev > (s.days[wd]?.rev || 0)));
+  assert.deepEqual(applyRoutine(s, newer), [1, 2, 3, 4, 5]);
+  for (const wd of [1, 2, 3, 4]) {
+    assert.deepEqual(s.plan[wd], fede[wd].items.map((it) => it.id));
+    assert.ok(!/\(/.test(s.days[wd].name), s.days[wd].name);
+  }
+  assert.equal(s.days[2].name, 'Pull A + piernas livianas');
+  assert.deepEqual(s.plan[5], []);
+  assert.equal(s.days[5].name, '');
+  // Un cambio en la rutina de fede (rev más alto) le llega también a euge.
+  for (const wd of [1, 2, 3, 4]) assert.ok(euge[wd].rev > fede[wd].rev);
 });

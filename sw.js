@@ -2,7 +2,7 @@
 // Estrategia: red primero con 3 s de espera; si falla o tarda, la caché.
 // Lo que llega bien de la red actualiza la caché.
 
-const CACHE_VERSION = 'v9';
+const CACHE_VERSION = 'v10';
 const CACHE = 'mi-gym-' + CACHE_VERSION;
 // Animaciones (GIF): caché aparte que NO se borra al subir CACHE_VERSION,
 // así una actualización de la app no vuelve a bajar unos 5 MB.
