@@ -25,9 +25,10 @@ Guía paso a paso, de cero a la app andando en `https://gym.crossar.com.ar`. Al 
 
 1. Cloudflare → `crossar.com.ar` → **DNS → Records → Add record**.
 2. Tipo **A**, Name `gym`, IPv4 `<IP-DEL-VPS>`, **Proxy status: Proxied** (nube naranja).
-3. **SSL/TLS → Overview**: modo **Full**. (Es lo que usa integracion: Coolify no siempre llega a
-   emitir el certificado de Let's Encrypt a tiempo; con Cloudflare en el medio el navegador igual
-   ve un certificado válido.)
+3. **SSL/TLS → Overview**: verificá que el modo sea **Full**. Vale para todo `crossar.com.ar`, así
+   que si integracion ya anda, seguramente ya está así y no hay que tocar nada. (Coolify no siempre
+   llega a emitir el certificado de Let's Encrypt a tiempo; con Cloudflare en el medio el navegador
+   igual ve un certificado válido.)
 
 > **Nunca uses "Flexible"**: deja el tramo Cloudflare → VPS en HTTP plano, y acá viajan
 > contraseñas. Tampoco hace falta "Full (strict)" para empezar.
@@ -40,9 +41,10 @@ Guía paso a paso, de cero a la app andando en `https://gym.crossar.com.ar`. Al 
 está en el Paso 7).
 
 1. **Repository URL:** `https://github.com/federicoipucheta/mi-gym`
-2. **Branch:** `main`.
-   > Hasta que la rama `perfiles` se una a `main`, la versión nueva **no está en `main`**. Para
-   > probar ahora, poné `perfiles` en el campo Branch; cuando se una, cambiala a `main`.
+2. **Branch:** `perfiles`.
+   > La versión nueva todavía no está en `main`, y no conviene juntarla antes del Paso 7: `main` es
+   > lo que publica GitHub Pages, y la app vieja del teléfono se actualizaría a una versión que pide
+   > entrar y no tiene servidor. Después del Paso 7 se junta y acá se cambia a `main` (Paso 7.3).
 3. **Build Pack: `Dockerfile`** (no Nixpacks). Dockerfile location: `/Dockerfile`.
 4. **Port:** `3000`.
 5. **Domain:** `https://gym.crossar.com.ar`.
@@ -117,8 +119,8 @@ Las dos apps (vieja y nueva) conviven en el teléfono sin pisarse: son direccion
 
 1. Le pasás la dirección `https://gym.crossar.com.ar`, el usuario `euge` y su contraseña.
 2. Instala la app como en el Paso 5 (punto 2) y entra.
-3. Empieza con el perfil vacío: no ve nada tuyo. Cuando pase su rutina, se carga en
-   `js/routine.js` y se despliega.
+3. Ve su rutina (lunes a viernes) y nada tuyo. Para cambiarle la rutina más adelante, se edita
+   `js/routine.js` (subiendo el `rev` del día) y se redespliega.
 
 ---
 
@@ -144,8 +146,15 @@ GitHub → repo `mi-gym` → **Settings → Danger Zone → Change visibility �
 Hacé un último **Redeploy** en Coolify para estar seguro de que sigue leyendo bien.
 
 **Después:**
-- **GitHub Pages se da de baja sola** al volverse privado (la app vieja deja de abrir).
+- **GitHub Pages se da de baja sola** al volverse privado. La app vieja instalada puede seguir
+  abriendo un tiempo con lo que tenía guardado, pero ya no se actualiza.
 - Ya podés **borrar la app vieja del teléfono** (la que se instaló desde GitHub Pages).
+
+**7.3 — Juntar `perfiles` con `main`**
+
+Con GitHub Pages ya dado de baja, se junta la rama `perfiles` con `main` y en Coolify →
+aplicación → **General → Branch** se cambia a `main` y se hace **Redeploy**. Desde ahí, cada cambio
+que se publique en `main` se despliega en `gym.crossar.com.ar`.
 
 ---
 
