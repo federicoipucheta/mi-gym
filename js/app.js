@@ -21,6 +21,7 @@ import {
   photosAvailable, putPhoto, getPhoto, deletePhoto, clearPhotos, requestPersistence,
 } from './store.js';
 import { GROUPS, BASE_EXERCISES, hasFigure, figureSVG } from './library.js';
+import { mediaFor, MEDIA_CREDIT } from './media.js';
 
 /* ---------- Constantes ---------- */
 
@@ -68,6 +69,8 @@ const ICONS = {
   note: '<path d="M4 5h16v11H9l-5 4V5z"/>',
   edit: '<path d="M4 20h4L19 9l-4-4L4 16v4z"/>',
   arrowUp: '<path d="M12 19V5M5 12l7-7 7 7"/>',
+  play: '<path d="M8 5.5v13l10.5-6.5z"/>',
+  expand: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
 };
 
 /* ---------- Estado de la interfaz (no se guarda) ---------- */
@@ -103,7 +106,14 @@ const ui = {
   focusAfter: null,
   noteEdit: null,               // { id, date }: nota "para la próxima" que se está editando arriba
   noteNext: true,               // si el comentario nuevo va "para la próxima" (hasta que tenga texto)
+  animShow: null,               // id del ejercicio cuya animación se pidió ver con "reducir movimiento"
+  animFull: null,               // id del ejercicio con la animación en pantalla completa
 };
+
+// "Reducir movimiento" del teléfono: las animaciones no arrancan solas.
+const reduceMotionQuery = typeof window.matchMedia === 'function'
+  ? window.matchMedia('(prefers-reduced-motion: reduce)')
+  : null;
 
 let timer = null;               // { endAt, total, exId }
 let timerInterval = 0;
@@ -215,6 +225,44 @@ function canUsePhotos() {
   try { return !!photosAvailable(); } catch { return false; }
 }
 
+/** La animación del ejercicio (ver media.js), o null. Los ejercicios propios no tienen. */
+function mediaOf(ex) {
+  if (!ex || ex.custom) return null;
+  let m = null;
+  try { m = mediaFor(ex.id); } catch { return null; }
+  return m && typeof m.gif === 'string' && m.gif ? m : null;
+}
+
+function reducedMotion() {
+  return !!(reduceMotionQuery && reduceMotionQuery.matches);
+}
+
+/** Si la animación se ve sola: siempre, salvo con "reducir movimiento" hasta que se pida. */
+function animPlays(id) {
+  return !reducedMotion() || ui.animShow === id;
+}
+
+/**
+ * Miniatura de 76 px para las listas. Con animación: recuadro blanco con el GIF (o un ícono quieto
+ * si está activado "reducir movimiento"). Sin animación: un recuadro gris del mismo tamaño, para
+ * que la lista no quede desalineada. La marca (1, 2, A1…) va encima.
+ */
+function thumbHTML(ex, tag = '') {
+  const m = mediaOf(ex);
+  let inner;
+  let cls = 'thumb';
+  if (!m) {
+    cls += ' thumb-none';
+    inner = icon('dumbbell', 26, 2);
+  } else if (reducedMotion()) {
+    cls += ' thumb-still';
+    inner = icon('play', 24, 2);
+  } else {
+    inner = `<img src="${esc(m.gif)}" alt="" width="76" height="76" loading="lazy" decoding="async">`;
+  }
+  return `<span class="${cls}">${inner}${tag}</span>`;
+}
+
 /* ---------- Rutas ---------- */
 
 function parseRoute() {
@@ -233,6 +281,7 @@ function parseRoute() {
 function onHashChange(initial = false) {
   const prev = ui.route;
   const r = parseRoute();
+  ui.animFull = null;
   if (r.name === 'ej') {
     if (prev.name !== 'ej') {
       ui.back = !initial && TOP.includes(prev.name)
@@ -245,6 +294,7 @@ function onHashChange(initial = false) {
       ui.histSel = null;
       ui.noteEdit = null;
       ui.noteNext = true;
+      ui.animShow = null;
     }
   } else {
     ui.canPop = false;
@@ -384,9 +434,13 @@ function render() {
     case 'ajustes': screen = viewAjustes(); break;
     default: screen = viewHoy();
   }
+  if (ui.animFull && (r.name !== 'ej' || r.id !== ui.animFull || r.tab !== 'tecnica' || !mediaOf(state.exercises[r.id]))) {
+    ui.animFull = null;
+  }
   const html = screen
-    + `<div class="rest-slot">${restBarHTML(r.name === 'ej')}</div>`
-    + (r.name === 'ej' ? '' : navHTML(r.name));
+    + `<div class="rest-slot"${ui.animFull ? ' inert' : ''}>${restBarHTML(r.name === 'ej')}</div>`
+    + (r.name === 'ej' ? '' : navHTML(r.name))
+    + (ui.animFull ? animFullHTML(state.exercises[ui.animFull]) : '');
   patch(html);
 }
 
@@ -511,8 +565,10 @@ function viewHoy() {
     let complete = 0;
     let notes = 0;
     const labels = planLabels(state, wd);
+    // Si algún ejercicio del día tiene animación, todos llevan miniatura (gris si no tienen).
+    const thumbs = ids.some((id) => mediaOf(state.exercises[id]));
     const cards = ids.map((id) => {
-      const card = hoyCard(id, date, plan, editing, wd, labels[id]);
+      const card = hoyCard(id, date, plan, editing, wd, labels[id], thumbs);
       if (card.complete) complete += 1;
       if (card.note) notes += 1;
       return card.html;
@@ -541,7 +597,7 @@ function viewHoy() {
     </div>`;
 }
 
-function hoyCard(id, date, plan, editing, wd, label) {
+function hoyCard(id, date, plan, editing, wd, label, thumbs) {
   const ex = state.exercises[id];
   const sets = getSets(state, date, id);
   const done = doneSets(sets);
@@ -567,12 +623,18 @@ function hoyCard(id, date, plan, editing, wd, label) {
         aria-label="Quitar ${name} del ${dayName(wd).toLowerCase()}">Quitar</button>
     </div>` : '';
 
+  const thumb = thumbs
+    ? thumbHTML(ex, label ? `<span class="thumb-tag${target?.superset ? ' thumb-tag-super' : ''}">${esc(label)}</span>` : '')
+    : '';
+
   const html = `
     <li class="ex-card${status}" data-key="${esc(id)}">
-      <a class="ex-card-link" href="${esc(exHash(id, 'registrar', date))}">
+      <a class="ex-card-link${thumbs ? ' has-thumb' : ''}" href="${esc(exHash(id, 'registrar', date))}">
+        ${thumb}
+        <span class="ex-card-body">
         <span class="ex-card-top">
           <span class="ex-ident">
-            <span class="ex-name">${tag}${name}</span>
+            <span class="ex-name">${thumbs ? '' : tag}${name}</span>
             <span class="ex-group">${esc(target?.zone || ex.group)}</span>
           </span>
           <span class="ex-progress">
@@ -598,6 +660,7 @@ function hoyCard(id, date, plan, editing, wd, label) {
           <span class="stat-label">${date === today() ? 'Hoy' : 'Ese día'}</span>
           <span class="stat-value">${esc(fmtSets(done))}</span>
         </span>` : ''}
+        </span>
       </a>
       ${controls}
     </li>`;
@@ -637,7 +700,7 @@ function viewExercise(r) {
   else body = viewRegistrar(ex, date);
 
   return `
-    <div class="screen" data-key="ej/${esc(r.id)}">
+    <div class="screen" data-key="ej/${esc(r.id)}"${ui.animFull ? ' inert' : ''}>
       <header class="head head-ex">
         <a class="back" href="${esc(ui.back.hash)}" data-action="back">${icon('back', 20, 2.2)}<span>${esc(ui.back.label)}</span></a>
         <div class="head-titles">
@@ -931,6 +994,15 @@ function setRow(ex, s, i, prev) {
 /* ----- Técnica ----- */
 
 function viewTecnica(ex) {
+  const m = mediaOf(ex);
+  // Con animación no se muestran figuras ni fotos (las fotos guardadas no se borran).
+  if (m) {
+    return `
+      ${animBlock(ex, m)}
+      ${musclesCard(m)}
+      ${cueSection(ex, 'cues', true)}
+      ${cueSection(ex, 'errors', true)}`;
+  }
   const canPhoto = canUsePhotos();
   const custom = ex.custom ? customSection(ex) : '';
   return `
@@ -993,9 +1065,66 @@ function safeFigure(key, kind, label) {
   try { return figureSVG(key, kind, label) || ''; } catch { return ''; }
 }
 
-function cueSection(ex, kind) {
+function animBlock(ex, m) {
+  const plays = animPlays(ex.id);
+  const name = esc(ex.name);
+  const frame = plays
+    ? `
+      <div class="anim-frame" data-key="anim-live">
+        <img src="${esc(m.gif)}" alt="Animación en bucle de ${name}" width="180" height="180" decoding="async">
+        <span class="anim-chip">${icon('play', 12, 2.4)}<span>En bucle</span></span>
+        <button type="button" class="anim-full-btn" id="anim-open" data-action="anim-full" data-focus="anim"
+          aria-label="Ver la animación en pantalla completa">${icon('expand', 20, 2)}</button>
+      </div>`
+    : `
+      <div class="anim-frame anim-still" data-key="anim-still">
+        <span class="anim-still-icon">${icon('play', 40, 1.8)}</span>
+        <button type="button" class="btn anim-play" data-action="anim-show" data-focus="anim">Ver animación</button>
+        <p class="anim-still-note">Tenés activado reducir movimiento, por eso no arranca sola.</p>
+      </div>`;
+  return `
+    <section class="anim" aria-label="Animación de ${name}">
+      ${frame}
+      <p class="anim-credit">En rojo, los músculos que trabajan · ${esc(MEDIA_CREDIT)}</p>
+      ${m.approx ? '<p class="anim-credit">Animación aproximada: no está este ejercicio exacto</p>' : ''}
+    </section>`;
+}
+
+function musclesCard(m) {
+  const primary = Array.isArray(m.primary) ? m.primary.filter(Boolean) : [];
+  const secondary = Array.isArray(m.secondary) ? m.secondary.filter(Boolean) : [];
+  if (!primary.length && !secondary.length) return '';
+  const group = (key, label, list, cls) => list.length ? `
+    <div class="muscle-group">
+      <p class="muscle-label" id="ml-${key}">${label}</p>
+      <ul class="muscle-list" aria-labelledby="ml-${key}">${list.map((x) => `<li class="muscle ${cls}">${esc(x)}</li>`).join('')}</ul>
+    </div>` : '';
+  return `
+    <section class="card muscles" aria-labelledby="h-muscles">
+      <h2 class="card-title-lg" id="h-muscles">Músculos que trabaja</h2>
+      ${group('main', primary.length > 1 ? 'Principales' : 'Principal', primary, 'muscle-main')}
+      ${group('sec', secondary.length > 1 ? 'Secundarios' : 'Secundario', secondary, 'muscle-sec')}
+    </section>`;
+}
+
+/** Pantalla completa de la animación: se cierra tocando, con Escape o con Atrás. */
+function animFullHTML(ex) {
+  const m = mediaOf(ex);
+  if (!m) return '';
+  const name = esc(ex.name);
+  return `
+    <div class="anim-overlay" role="dialog" aria-modal="true" aria-label="Animación de ${name} en pantalla completa" data-action="anim-close" data-key="anim-overlay">
+      <div class="anim-overlay-frame">
+        <img src="${esc(m.gif)}" alt="Animación en bucle de ${name}" width="180" height="180" decoding="async">
+      </div>
+      <p class="anim-overlay-hint">Tocá en cualquier lado para cerrar</p>
+      <button type="button" class="anim-close" id="anim-close" data-action="anim-close" aria-label="Cerrar la pantalla completa">${icon('x', 22, 2.4)}</button>
+    </div>`;
+}
+
+function cueSection(ex, kind, withMedia = false) {
   const isCues = kind === 'cues';
-  const title = isCues ? 'Claves de la técnica' : 'Errores a evitar';
+  const title = withMedia ? (isCues ? 'Así sí' : 'Así no') : (isCues ? 'Claves de la técnica' : 'Errores a evitar');
   const items = (isCues ? ex.cues : ex.errors) || [];
   const editing = ui.listEdit === kind;
   const taId = `ta-${kind}`;
@@ -1005,15 +1134,29 @@ function cueSection(ex, kind) {
     content = `
       <label class="visually-hidden" for="${taId}">${title}, un texto por línea</label>
       <textarea id="${taId}" data-key="${taId}" rows="5" autocapitalize="sentences">${esc(items.join('\n'))}</textarea>
-      <p class="hint">Un texto por línea. Los números de los dibujos siguen este orden.</p>
+      <p class="hint">${withMedia ? 'Un texto por línea.' : 'Un texto por línea. Los números de los dibujos siguen este orden.'}</p>
       <div class="row">
         <button type="button" class="btn btn-ghost" data-action="list-cancel" data-focus="list-${kind}">Cancelar</button>
         <button type="button" class="btn btn-accent" data-action="list-save" data-list="${kind}" data-focus="list-${kind}">Guardar</button>
       </div>`;
   } else if (items.length) {
-    content = `<ol class="cues${isCues ? '' : ' bad'}">${items.map((txt, i) => `<li><span class="cue-n">${i + 1}</span><span>${esc(txt)}</span></li>`).join('')}</ol>`;
+    content = withMedia
+      ? `<ol class="cue-text">${items.map((txt) => `<li>${esc(txt)}</li>`).join('')}</ol>`
+      : `<ol class="cues${isCues ? '' : ' bad'}">${items.map((txt, i) => `<li><span class="cue-n">${i + 1}</span><span>${esc(txt)}</span></li>`).join('')}</ol>`;
   } else {
     content = `<p class="muted">${isCues ? 'Todavía no hay claves.' : 'Todavía no hay errores anotados.'} Tocá Editar para agregar los tuyos.</p>`;
+  }
+
+  if (withMedia) {
+    const label = isCues ? 'Editar la lista Así sí' : 'Editar la lista Así no';
+    return `
+      <section class="cue-card ${isCues ? 'ok' : 'bad'}" aria-labelledby="h-${kind}">
+        <div class="card-head">
+          <h2 class="cue-card-title" id="h-${kind}">${icon(isCues ? 'check' : 'x', 18, 2.6)}<span>${title}</span></h2>
+          ${editing ? '' : `<button type="button" class="btn btn-sm btn-quiet" data-action="list-edit" data-list="${kind}" data-focus="list-${kind}" aria-label="${label}">Editar</button>`}
+        </div>
+        ${content}
+      </section>`;
   }
 
   return `
@@ -1318,12 +1461,14 @@ function viewBiblioteca() {
     extra,
   );
 
+  const thumbs = list.some((ex) => mediaOf(ex));
   const rows = list.map((ex) => {
     const inPlan = plan.includes(ex.id);
     const name = esc(ex.name);
     return `
       <li class="lib-row">
-        <a class="lib-link" href="${esc(exHash(ex.id, 'tecnica', null))}">
+        <a class="lib-link${thumbs ? ' has-thumb' : ''}" href="${esc(exHash(ex.id, 'tecnica', null))}">
+          ${thumbs ? thumbHTML(ex) : ''}
           <span class="lib-text">
             <span class="lib-name">${name}</span>
             <span class="ex-group">${esc(ex.group)}${ex.custom ? ' · Propio' : ''}</span>
@@ -1436,7 +1581,8 @@ function viewAjustes() {
         ? confirmBox('Se borra todo lo que cargaste en este teléfono y la rutina vuelve a la original. No se puede deshacer.', 'Borrar todo', 'do-clear-all', true)
         : askButton('clear-all', 'Borrar todos los datos', 'btn-danger-ghost')}
     </section>
-    <p class="foot">Mi Gym funciona sin conexión y no usa cuentas ni servidores.</p>`;
+    <p class="foot">Mi Gym funciona sin conexión y no usa cuentas ni servidores.</p>
+    <p class="foot">${esc(MEDIA_CREDIT)}</p>`;
 
   return `
     <div class="screen" data-key="ajustes">
@@ -1826,6 +1972,24 @@ const actions = {
     quiet(deletePhoto(old));
     commit();
   },
+  'anim-show'() {
+    const { id } = cur();
+    if (!id) return;
+    ui.animShow = id;
+    ui.focusAfter = 'anim-open';
+    render();
+  },
+  'anim-full'() {
+    const { id, ex } = cur();
+    if (!id || !mediaOf(ex)) return;
+    ui.animFull = id;
+    ui.focusAfter = 'anim-close';
+    // Una entrada en el historial, con la misma dirección, para que Atrás cierre la capa.
+    // window.history: `history` es la función de stats.js.
+    try { window.history.pushState({ animFull: id }, ''); } catch { /* sin historial: se cierra igual */ }
+    render();
+  },
+  'anim-close'() { closeAnimFull(); },
   'list-edit'(el) {
     ui.listEdit = el.dataset.list;
     ui.focusAfter = `ta-${el.dataset.list}`;
@@ -1891,6 +2055,24 @@ const actions = {
   },
   export() { doExport(); },
 };
+
+function closeAnimFull() {
+  if (!ui.animFull) return;
+  const h = window.history;
+  if (h.state && h.state.animFull) {
+    // Se saca la entrada que agregó la capa; al volver, popstate la cierra.
+    h.back();
+    return;
+  }
+  hideAnimFull();
+}
+
+function hideAnimFull() {
+  if (!ui.animFull) return;
+  ui.animFull = null;
+  ui.focusAfter = 'anim-open';
+  render();
+}
 
 function createExercise() {
   const name = ui.newName.trim();
@@ -2022,6 +2204,30 @@ function bindEvents() {
   });
 
   window.addEventListener('hashchange', () => onHashChange(false));
+
+  // Atrás del teléfono con la animación en pantalla completa: se cierra la capa.
+  window.addEventListener('popstate', (e) => {
+    if (ui.animFull && !(e.state && e.state.animFull === ui.animFull)) hideAnimFull();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (!ui.animFull) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      closeAnimFull();
+    } else if (e.key === 'Tab') {
+      // El único control de la capa es Cerrar: el foco no sale de ahí.
+      e.preventDefault();
+      const close = document.getElementById('anim-close');
+      if (close) close.focus();
+    }
+  });
+
+  if (reduceMotionQuery) {
+    const onMotion = () => render();
+    if (reduceMotionQuery.addEventListener) reduceMotionQuery.addEventListener('change', onMotion);
+    else if (reduceMotionQuery.addListener) reduceMotionQuery.addListener(onMotion);
+  }
 
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') {

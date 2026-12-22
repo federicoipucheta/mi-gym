@@ -1,0 +1,505 @@
+{
+  "0CXGHya": {
+    "name": "Cable Crossover",
+    "targetMuscles": [
+      "pectorals"
+    ],
+    "secondaryMuscles": [
+      "deltoids",
+      "triceps"
+    ]
+  },
+  "10Z2DXU": {
+    "name": "sled 45° leg press",
+    "targetMuscles": [
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "quadriceps",
+      "hamstrings",
+      "calves"
+    ]
+  },
+  "17lJ1kr": {
+    "name": "Machine Lying Leg Curl",
+    "targetMuscles": [
+      "hamstrings"
+    ],
+    "secondaryMuscles": [
+      "calves"
+    ]
+  },
+  "25GPyDY": {
+    "name": "barbell curl",
+    "targetMuscles": [
+      "biceps"
+    ],
+    "secondaryMuscles": [
+      "forearms"
+    ]
+  },
+  "2IxROQ1": {
+    "name": "cable overhead triceps extension (rope attachment)",
+    "targetMuscles": [
+      "triceps"
+    ],
+    "secondaryMuscles": [
+      "deltoids"
+    ]
+  },
+  "2NpxjC1": {
+    "name": "dumbbell hammer curl",
+    "targetMuscles": [
+      "biceps"
+    ],
+    "secondaryMuscles": [
+      "forearms"
+    ]
+  },
+  "7I6LNUG": {
+    "name": "Machine Seated Row",
+    "targetMuscles": [
+      "upper back"
+    ],
+    "secondaryMuscles": [
+      "biceps",
+      "forearms"
+    ]
+  },
+  "9pa4H5m": {
+    "name": "band horizontal pallof press",
+    "targetMuscles": [
+      "abdominals"
+    ],
+    "secondaryMuscles": [
+      "obliques",
+      "glutes"
+    ]
+  },
+  "9WTm7dq": {
+    "name": "chest dip",
+    "targetMuscles": [
+      "pectorals"
+    ],
+    "secondaryMuscles": [
+      "triceps",
+      "deltoids"
+    ]
+  },
+  "ae9UoXQ": {
+    "name": "dumbbell incline curl",
+    "targetMuscles": [
+      "biceps"
+    ],
+    "secondaryMuscles": [
+      "forearms"
+    ]
+  },
+  "B3Rxp6L": {
+    "name": "Dumbbell Incline Bench Press",
+    "targetMuscles": [
+      "pectorals"
+    ],
+    "secondaryMuscles": [
+      "deltoids",
+      "triceps"
+    ]
+  },
+  "bOOdeyc": {
+    "name": "Machine Seated Calf Raise",
+    "targetMuscles": [
+      "calves"
+    ],
+    "secondaryMuscles": [
+      "soleus",
+      "ankle stabilizers"
+    ]
+  },
+  "C0MA9bC": {
+    "name": "Dumbbell Single-Arm Bent-Over Row",
+    "targetMuscles": [
+      "upper back"
+    ],
+    "secondaryMuscles": [
+      "biceps",
+      "forearms"
+    ]
+  },
+  "CHpahtl": {
+    "name": "Machine Seated Hip Abduction",
+    "targetMuscles": [
+      "abductors"
+    ],
+    "secondaryMuscles": [
+      "glutes",
+      "hamstrings"
+    ]
+  },
+  "DsgkuIt": {
+    "name": "dumbbell lateral raise",
+    "targetMuscles": [
+      "deltoids"
+    ],
+    "secondaryMuscles": [
+      "trapezius"
+    ]
+  },
+  "dU605di": {
+    "name": "cable pushdown (with rope attachment)",
+    "targetMuscles": [
+      "triceps"
+    ],
+    "secondaryMuscles": [
+      "forearms"
+    ]
+  },
+  "EIeI8Vf": {
+    "name": "barbell bench press",
+    "targetMuscles": [
+      "pectorals"
+    ],
+    "secondaryMuscles": [
+      "triceps",
+      "deltoids"
+    ]
+  },
+  "eYnzaCm": {
+    "name": "cable bar lateral pulldown",
+    "targetMuscles": [
+      "latissimus dorsi"
+    ],
+    "secondaryMuscles": [
+      "biceps",
+      "rhomboids",
+      "rear deltoids"
+    ]
+  },
+  "eZyBC3j": {
+    "name": "barbell bent over row",
+    "targetMuscles": [
+      "upper back"
+    ],
+    "secondaryMuscles": [
+      "biceps",
+      "forearms"
+    ]
+  },
+  "GrO65fd": {
+    "name": "barbell decline bench press",
+    "targetMuscles": [
+      "pectorals"
+    ],
+    "secondaryMuscles": [
+      "triceps",
+      "deltoids"
+    ]
+  },
+  "h8LFzo9": {
+    "name": "barbell lying triceps extension skull crusher",
+    "targetMuscles": [
+      "triceps"
+    ],
+    "secondaryMuscles": [
+      "deltoids"
+    ]
+  },
+  "hvV79Si": {
+    "name": "cable low seated row",
+    "targetMuscles": [
+      "upper back"
+    ],
+    "secondaryMuscles": [
+      "biceps",
+      "forearms"
+    ]
+  },
+  "I4hDWkc": {
+    "name": "push-up",
+    "targetMuscles": [
+      "pectorals"
+    ],
+    "secondaryMuscles": [
+      "triceps",
+      "deltoids",
+      "core"
+    ]
+  },
+  "ila4NZS": {
+    "name": "barbell deadlift",
+    "targetMuscles": [
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "hamstrings",
+      "erector spinae"
+    ]
+  },
+  "jHAnWmT": {
+    "name": "Machine Incline Chest Press",
+    "targetMuscles": [
+      "pectorals"
+    ],
+    "secondaryMuscles": [
+      "deltoids",
+      "triceps"
+    ]
+  },
+  "lBDjFxJ": {
+    "name": "pull-up",
+    "targetMuscles": [
+      "latissimus dorsi"
+    ],
+    "secondaryMuscles": [
+      "biceps",
+      "forearms"
+    ]
+  },
+  "my33uHU": {
+    "name": "Machine Leg Extension",
+    "targetMuscles": [
+      "quadriceps"
+    ],
+    "secondaryMuscles": [
+      "hamstrings"
+    ]
+  },
+  "NAgVB3t": {
+    "name": "wheel rollout",
+    "targetMuscles": [
+      "abdominals"
+    ],
+    "secondaryMuscles": [
+      "erector spinae"
+    ]
+  },
+  "NbVPDMW": {
+    "name": "dumbbell biceps curl",
+    "targetMuscles": [
+      "biceps"
+    ],
+    "secondaryMuscles": [
+      "forearms"
+    ]
+  },
+  "oHsrypV": {
+    "name": "Machine Seated Hip Adduction",
+    "targetMuscles": [
+      "adductors"
+    ],
+    "secondaryMuscles": [
+      "hamstrings",
+      "glutes"
+    ]
+  },
+  "qKBpF7I": {
+    "name": "barbell glute bridge",
+    "targetMuscles": [
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "hamstrings",
+      "erector spinae"
+    ]
+  },
+  "qOgPVf6": {
+    "name": "barbell preacher curl",
+    "targetMuscles": [
+      "biceps"
+    ],
+    "secondaryMuscles": [
+      "forearms"
+    ]
+  },
+  "qx4fgX7": {
+    "name": "dumbbell single leg split squat",
+    "targetMuscles": [
+      "quadriceps"
+    ],
+    "secondaryMuscles": [
+      "glutes",
+      "hamstrings",
+      "calves"
+    ]
+  },
+  "qXTaZnJ": {
+    "name": "barbell full squat",
+    "targetMuscles": [
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "quadriceps",
+      "hamstrings",
+      "calves",
+      "core"
+    ]
+  },
+  "RrLske5": {
+    "name": "bench dip (knees bent)",
+    "targetMuscles": [
+      "triceps"
+    ],
+    "secondaryMuscles": [
+      "pectorals",
+      "deltoids"
+    ]
+  },
+  "RRWFUcw": {
+    "name": "dumbbell lunge",
+    "targetMuscles": [
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "quadriceps",
+      "hamstrings",
+      "calves"
+    ]
+  },
+  "TFqbd8t": {
+    "name": "crunch floor",
+    "targetMuscles": [
+      "abdominals"
+    ],
+    "secondaryMuscles": [
+      "hip flexors"
+    ]
+  },
+  "v1qBec9": {
+    "name": "dumbbell rear lateral raise",
+    "targetMuscles": [
+      "deltoids"
+    ],
+    "secondaryMuscles": [
+      "trapezius",
+      "rhomboids"
+    ]
+  },
+  "v3xmPAR": {
+    "name": "Machine Seated Fly",
+    "targetMuscles": [
+      "pectorals"
+    ],
+    "secondaryMuscles": [
+      "deltoids",
+      "trapezius"
+    ]
+  },
+  "VBAWRPG": {
+    "name": "weighted front plank",
+    "targetMuscles": [
+      "abdominals"
+    ],
+    "secondaryMuscles": [
+      "deltoids",
+      "erector spinae"
+    ]
+  },
+  "VEcJRo2": {
+    "name": "hanging leg hip raise",
+    "targetMuscles": [
+      "abdominals"
+    ],
+    "secondaryMuscles": [
+      "hip flexors",
+      "erector spinae"
+    ]
+  },
+  "vsVoPHt": {
+    "name": "Machine Decline Chest Press",
+    "targetMuscles": [
+      "pectorals"
+    ],
+    "secondaryMuscles": [
+      "triceps",
+      "deltoids"
+    ]
+  },
+  "wdRZISl": {
+    "name": "Barbell Standing Close-Grip Military Press",
+    "targetMuscles": [
+      "deltoids"
+    ],
+    "secondaryMuscles": [
+      "triceps",
+      "upper back"
+    ]
+  },
+  "wEulIzp": {
+    "name": "Cable Single-Arm Lateral Raise",
+    "targetMuscles": [
+      "deltoids"
+    ],
+    "secondaryMuscles": [
+      "trapezius",
+      "triceps"
+    ]
+  },
+  "WhuFnR7": {
+    "name": "lying leg raise flat bench",
+    "targetMuscles": [
+      "abdominals"
+    ],
+    "secondaryMuscles": [
+      "hip flexors"
+    ]
+  },
+  "wQ2c4XD": {
+    "name": "barbell romanian deadlift",
+    "targetMuscles": [
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "hamstrings",
+      "erector spinae"
+    ]
+  },
+  "x69MAlq": {
+    "name": "cable straight arm pulldown",
+    "targetMuscles": [
+      "latissimus dorsi"
+    ],
+    "secondaryMuscles": [
+      "deltoids",
+      "biceps"
+    ]
+  },
+  "ykUOVze": {
+    "name": "Machine Standing Calf Raise",
+    "targetMuscles": [
+      "calves"
+    ],
+    "secondaryMuscles": [
+      "soleus",
+      "ankle stabilizers"
+    ]
+  },
+  "yz9nUhF": {
+    "name": "dumbbell fly",
+    "targetMuscles": [
+      "pectorals"
+    ],
+    "secondaryMuscles": [
+      "deltoids"
+    ]
+  },
+  "ZfyAGhK": {
+    "name": "cable standing rear delt row (with rope)",
+    "targetMuscles": [
+      "deltoids"
+    ],
+    "secondaryMuscles": [
+      "trapezius",
+      "rhomboids",
+      "biceps"
+    ]
+  },
+  "znQUdHY": {
+    "name": "dumbbell seated shoulder press",
+    "targetMuscles": [
+      "deltoids"
+    ],
+    "secondaryMuscles": [
+      "triceps",
+      "upper back"
+    ]
+  }
+}

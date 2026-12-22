@@ -390,3 +390,112 @@ Al final, quien coordina revisa el resultado contra los requisitos de la secció
 - Imágenes de técnica para los ejercicios sin figura incluida: en la v1 se cubren con fotos propias.
 - Publicación en un hosting con HTTPS (hace falta para instalarla en el teléfono).
 - Sincronización entre dispositivos.
+
+## 12. Animaciones de técnica (v2)
+
+Decidido por el dueño el 2026-12-22, después de aprobar el mockup
+https://claude.ai/artifact/MsomshkV7xSdfL2jVKGuYG :
+
+- Cada ejercicio muestra una animación en bucle (GIF) con los músculos que trabajan pintados en rojo,
+  y la lista de músculos principal y secundarios, como en el mockup.
+- Las animaciones salen de la versión gratis de ExerciseDB (`https://oss.exercisedb.dev/api/v1/exercises`,
+  GIF de 180 × 180 px) y se copian dentro del proyecto. La app es de uso personal; el dueño aceptó
+  guardarlas en el repositorio aunque sea público.
+- "Así sí" y "Así no" quedan como texto (las claves y errores que ya existen). Ninguna biblioteca
+  muestra la forma incorrecta.
+
+### 12.1 Archivos nuevos y contrato
+
+| Archivo | Qué es |
+|---|---|
+| `media/ejercicios/<id>.gif` | Una animación por ejercicio base, con el `id` de `library.js` como nombre |
+| `js/media.js` | Datos de cada animación. Lo genera el Agente Animaciones; nadie lo edita a mano |
+| `tools/media-map.json` | Qué ejercicio de ExerciseDB corresponde a cada `id`, con el motivo de la elección |
+| `tools/fetch-media.mjs` | Baja los GIF y genera `js/media.js` a partir del mapa. Se puede volver a correr |
+| `tests/media.test.mjs` | Pruebas del contenido de `js/media.js` |
+
+```js
+// js/media.js
+export const MEDIA = {
+  sentadilla: {
+    gif: 'media/ejercicios/sentadilla.gif',
+    primary: ['Glúteos'],                       // en español, de ExerciseDB
+    secondary: ['Cuádriceps', 'Isquiotibiales', 'Gemelos', 'Core'],
+    source: { id: 'qXTaZnJ', name: 'barbell full squat' },
+    approx: false,                               // true si no está el ejercicio exacto y se usó el más parecido
+  },
+};
+export function mediaFor(id) {}                 // la entrada, o null (ejercicios propios o sin animación)
+export const MEDIA_CREDIT = 'Animaciones: ExerciseDB';
+```
+
+`js/app.js` importa `./media.js`. `library.js`, `state.js` y el modelo de datos no cambian.
+
+### 12.2 Cómo se elige cada animación (Agente Animaciones)
+
+- Cubrir los 53 ejercicios de `BASE_EXERCISES`, primero los que están en `routine.js`.
+- Buscar por nombre en inglés en la API gratis y **mirar el GIF** antes de elegirlo: mismo
+  implemento (barra, mancuerna, polea, máquina), mismo agarre y mismo movimiento.
+- Si el ejercicio exacto no existe, usar el más parecido con `approx: true` y anotarlo en el mapa
+  (ya se sabe: "Press declinado en máquina" → declinado en máquina Smith). Si no hay nada parecido,
+  el ejercicio queda sin animación y se informa.
+- Ejercicios con alternativa en el nombre ("Remo con barra o remo en T"): la primera opción.
+- Músculos: se traducen con un diccionario fijo dentro de `tools/fetch-media.mjs`
+  (`glutes` → Glúteos, `latissimus dorsi` → Dorsales, `rear deltoids` → Hombro posterior, etc.).
+  Ningún músculo puede quedar en inglés: si aparece uno fuera del diccionario, el script falla.
+- Al terminar, una tabla para el dueño: ejercicio, animación elegida, aproximadas y faltantes.
+
+### 12.3 Pantallas (Agente Interfaz)
+
+- **Ejercicio › Técnica**, como el mockup: animación grande en un recuadro blanco de esquinas
+  redondeadas (los GIF tienen fondo blanco), chip "En bucle", botón de pantalla completa (capa que
+  ocupa la pantalla, se cierra tocando, con Escape o con el botón Atrás del teléfono), y debajo
+  "En rojo, los músculos que trabajan · Animaciones: ExerciseDB". Después "Músculos que trabaja"
+  (principal en chip amarillo, secundarios con borde), y las tarjetas "Así sí" y "Así no" con las
+  claves y errores de siempre, que se siguen editando como hoy.
+- Si `approx` es `true`, una línea chica: "Animación aproximada: no está este ejercicio exacto".
+- Ejercicios sin animación (los propios, o un base sin GIF): la pantalla de hoy, con figura o foto.
+- En ejercicios con animación, la animación reemplaza las figuras dibujadas y "Agregar foto".
+  Las fotos que ya se hayan cargado no se borran.
+- Con "reducir movimiento" activado en el teléfono, la animación no arranca sola: un botón
+  "Ver animación" la muestra.
+- **Hoy** y **Biblioteca**: miniatura de 76 px a la izquierda de cada ejercicio (recuadro blanco),
+  con la marca de superserie encima, como el mockup. Las imágenes con `loading="lazy"` y tamaño fijo
+  para que la lista no salte al cargar.
+- **Ajustes**: la línea de crédito "Animaciones: ExerciseDB".
+
+### 12.4 Sin conexión (Agente PWA)
+
+- Los GIF van en una caché aparte, `mi-gym-media-v1`, que **no** se borra al subir `CACHE_VERSION`:
+  así una actualización de la app no vuelve a bajar unos 5 MB.
+- Para `media/`: primero la caché, y si no está, la red (y se guarda). En `install` se intenta
+  guardar todos los GIF de `MEDIA`, uno por uno y sin que un fallo rompa la instalación.
+- Al activar se borran las cachés viejas de la app, pero no `mi-gym-media-*` vigente.
+- `serve.mjs`: tipo `.gif` → `image/gif`. Subir `CACHE_VERSION`.
+
+### 12.5 Reparto y modelos
+
+Antes de arrancar: `git status` limpio y ninguna otra sesión tocando `js/app.js` o `css/app.css`
+(hubo una trabajando en paralelo en el cronómetro y los comentarios).
+
+Fase 1, en paralelo (archivos sin solaparse):
+
+| Agente | Modelo | Archivos | Por qué ese modelo |
+|---|---|---|---|
+| Animaciones | Opus | `media/`, `js/media.js`, `tools/*`, `tests/media.test.mjs` | Elegir 53 animaciones mirándolas exige criterio; un error se nota en cada entrenamiento |
+| Interfaz | Opus | `js/app.js`, `css/app.css` | Pantallas y accesibilidad; trabaja con un `js/media.js` provisorio de 3 entradas (las del mockup) hasta que llegue el real |
+| PWA | Haiku | `sw.js`, `serve.mjs` | Cambios mecánicos con especificación cerrada |
+
+Fase 2: Integración y pruebas (Sonnet): `npm test`, levantar la app, recorrer Hoy, Técnica,
+pantalla completa y Biblioteca en tamaño teléfono, probar sin conexión, corregir lo que no encaje.
+
+Al final, quien coordina revisa contra el mockup y le pasa al dueño la tabla de 12.2.
+Publicar (push a `main`) solo con su confirmación.
+
+### 12.6 Cómo se verifica
+
+- `npm test` pasa, incluido `tests/media.test.mjs`: cada entrada apunta a un archivo que existe,
+  es un GIF, y todos los músculos están en español.
+- En Técnica de Sentadilla y de Jalón se ve lo mismo que en el mockup.
+- Con la app ya abierta una vez, sin conexión, se ven las animaciones de todos los ejercicios.
+- Subir `CACHE_VERSION` y recargar no vuelve a bajar los GIF.
