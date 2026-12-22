@@ -13,6 +13,7 @@ import {
   togglePlan, movePlan, addExercise, updateExercise, deleteExercise,
   exportData, importData,
   dayTitle, targetFor, planLabels, applyRoutine,
+  NOTE_CHIPS, getNote, setNote, pendingNote, setNoteDone,
 } from './state.js';
 import { ROUTINE } from './routine.js';
 import {
@@ -64,6 +65,9 @@ const ICONS = {
   search: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',
   download: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
   upload: '<path d="M12 16V5M7 10l5-5 5 5M5 20h14"/>',
+  note: '<path d="M4 5h16v11H9l-5 4V5z"/>',
+  edit: '<path d="M4 20h4L19 9l-4-4L4 16v4z"/>',
+  arrowUp: '<path d="M12 19V5M5 12l7-7 7 7"/>',
 };
 
 /* ---------- Estado de la interfaz (no se guarda) ---------- */
@@ -97,6 +101,8 @@ const ui = {
   pendingImport: null,
   importError: '',
   focusAfter: null,
+  noteEdit: null,               // { id, date }: nota "para la próxima" que se está editando arriba
+  noteNext: true,               // si el comentario nuevo va "para la próxima" (hasta que tenga texto)
 };
 
 let timer = null;               // { endAt, total, exId }
@@ -237,6 +243,8 @@ function onHashChange(initial = false) {
     if (prev.name !== 'ej' || prev.id !== r.id) {
       ui.listEdit = null;
       ui.histSel = null;
+      ui.noteEdit = null;
+      ui.noteNext = true;
     }
   } else {
     ui.canPop = false;
@@ -281,7 +289,9 @@ function morphElement(a, b) {
   const focused = a === document.activeElement;
   switch (a.nodeName) {
     case 'INPUT':
-      if (a.type !== 'file' && !focused) {
+      if (a.type === 'checkbox' || a.type === 'radio') {
+        a.checked = b.hasAttribute('checked');
+      } else if (a.type !== 'file' && !focused) {
         const v = b.getAttribute('value') ?? '';
         if (a.value !== v) a.value = v;
       }
@@ -499,10 +509,12 @@ function viewHoy() {
       </section>`;
   } else {
     let complete = 0;
+    let notes = 0;
     const labels = planLabels(state, wd);
     const cards = ids.map((id) => {
       const card = hoyCard(id, date, plan, editing, wd, labels[id]);
       if (card.complete) complete += 1;
+      if (card.note) notes += 1;
       return card.html;
     }).join('');
     const summary = ids.length
@@ -514,6 +526,7 @@ function viewHoy() {
         <div class="list-titles">
           ${title ? `<h2 class="day-plan">${esc(title)}</h2>` : ''}
           <p class="list-summary">${summary}</p>
+          ${notes ? `<p class="list-notes">${notes} ${plural(notes, 'nota tuya', 'notas tuyas')} para ${date === today() ? 'hoy' : 'este día'}</p>` : ''}
         </div>
         ${plan.length ? `<button type="button" class="btn btn-sm btn-quiet" data-action="plan-edit" aria-pressed="${editing}">Editar</button>` : ''}
       </div>
@@ -541,6 +554,8 @@ function hoyCard(id, date, plan, editing, wd, label) {
   const status = complete ? ' complete' : done.length ? ' partial' : '';
   const pos = plan.indexOf(id);
   const name = esc(ex.name);
+  const pending = pendingNote(state, id, date);
+  const note = pending && !pending.doneHere ? pending : null;
 
   const controls = editing && pos >= 0 ? `
     <div class="ex-card-edit">
@@ -576,6 +591,8 @@ function hoyCard(id, date, plan, editing, wd, label) {
             <span class="stat-value">${prev ? esc(fmtSets(prev.sets)) : '<span class="muted">Primera vez</span>'}</span>
           </span>
         </span>
+        ${note ? `
+        <span class="ex-note">${icon('note', 14, 2.4)}<span>${esc(note.text)}</span></span>` : ''}
         ${done.length ? `
         <span class="stat stat-today">
           <span class="stat-label">${date === today() ? 'Hoy' : 'Ese día'}</span>
@@ -584,7 +601,7 @@ function hoyCard(id, date, plan, editing, wd, label) {
       </a>
       ${controls}
     </li>`;
-  return { html, complete };
+  return { html, complete, note: !!note };
 }
 
 function demoNotice() {
@@ -667,6 +684,7 @@ function viewRegistrar(ex, date) {
   const step = ex.step || 2.5;
 
   return `
+    ${pendingNoteCard(id, date)}
     ${goalCard(id, date, target)}
     ${compareCard(sets, prev, date)}
     ${hint}
@@ -675,6 +693,7 @@ function viewRegistrar(ex, date) {
       <button type="button" class="btn btn-dashed" data-action="add-set">${icon('plus', 18, 2.4)}<span>Agregar serie</span></button>
       <button type="button" class="btn btn-ghost" data-action="remove-set"${sets.length <= 1 ? ' disabled' : ''}>Quitar última</button>
     </div>
+    ${commentCard(id, date)}
     <section class="card" aria-label="Ajustes del ejercicio">
       <div class="setting">
         <span class="setting-label" id="rest-label">Descanso<small>Arranca al marcar una serie</small></span>
@@ -693,6 +712,93 @@ function viewRegistrar(ex, date) {
         </div>
       </div>
     </section>`;
+}
+
+/* ----- Comentarios ----- */
+
+/** La nota "para la próxima" que quedó de una vez anterior: va arriba de todo en Registrar. */
+function pendingNoteCard(id, date) {
+  const p = pendingNote(state, id, date);
+  if (!p) return '';
+  if (p.doneHere) {
+    return `
+      <section class="note-done" aria-label="Nota cumplida">
+        <p>${icon('check', 18, 2.6)}<span>Nota cumplida. Queda guardada en el historial.</span></p>
+        <button type="button" class="link" data-action="note-undo" data-date="${p.date}">Deshacer</button>
+      </section>`;
+  }
+  const label = `Tu nota del ${esc(fmtDateY(p.date))}`;
+  const editing = ui.noteEdit && ui.noteEdit.id === id && ui.noteEdit.date === p.date;
+  if (editing) {
+    return `
+      <section class="note-card" aria-label="${label}">
+        <label class="note-label" for="note-edit">${icon('edit', 16, 2.2)}<span>${label}</span></label>
+        <textarea id="note-edit" class="note-text" rows="3" data-note-edit="${p.date}">${esc(p.text)}</textarea>
+        <div class="note-actions">
+          <button type="button" class="btn btn-sm btn-ghost" data-action="note-edit-cancel">Cancelar</button>
+          <button type="button" class="btn btn-sm btn-accent" data-action="note-edit-save" data-date="${p.date}">Guardar</button>
+        </div>
+        <p class="hint">Si la dejás vacía, se borra.</p>
+      </section>`;
+  }
+  return `
+    <section class="note-card" aria-label="${label}">
+      <p class="note-label">${icon('arrowUp', 16, 2.4)}<span>${label}</span></p>
+      <p class="note-body">${esc(p.text)}</p>
+      <div class="note-actions">
+        <button type="button" class="btn btn-sm btn-accent" data-action="note-done" data-date="${p.date}">${icon('check', 18, 2.6)}<span>Lo hice</span></button>
+        <button type="button" class="icon-btn note-edit-btn" data-action="note-edit" data-date="${p.date}" aria-label="Editar la nota">${icon('edit', 18, 2.2)}</button>
+      </div>
+    </section>`;
+}
+
+/** Comentario de esta sesión: para verlo la próxima vez o solo como registro del día. */
+function commentCard(id, date) {
+  const note = getNote(state, date, id);
+  const next = note ? note.next : ui.noteNext;
+  const chips = NOTE_CHIPS.map((c) => `
+    <button type="button" class="chip chip-sm" data-action="note-chip" data-chip="${c.id}">${esc(c.label)}</button>`).join('');
+  return `
+    <section class="card comment" aria-labelledby="comment-label">
+      <div class="card-head">
+        <label class="card-title" id="comment-label" for="comment-text">${next ? 'Comentario para la próxima' : 'Comentario de este día'}</label>
+        <span class="comment-saved">Se guarda solo</span>
+      </div>
+      <div class="chips" role="group" aria-label="Atajos">${chips}</div>
+      <textarea id="comment-text" class="note-text" rows="3" data-note="${date}"
+        placeholder="Ej.: subir peso la semana que viene, molestia en el hombro…">${esc(note ? note.text : '')}</textarea>
+      <label class="check">
+        <input type="checkbox" data-note-next${next ? ' checked' : ''}>
+        <span>Mostrármelo arriba la próxima vez</span>
+      </label>
+    </section>`;
+}
+
+/** Texto de cada atajo, con el peso de hoy cuando sirve. */
+function chipText(chip, ex, sets) {
+  const done = sets.filter((s) => s.done);
+  const top = Math.max(0, ...(done.length ? done : sets).map((s) => s.kg));
+  const step = ex.step || 2.5;
+  switch (chip) {
+    case 'subir': return top > 0 ? `Subir a ${fmtNum(top + step)} kg.` : 'Subir la dificultad.';
+    case 'mantener': return top > 0 ? `Mantener ${fmtNum(top)} kg.` : 'Mantener.';
+    case 'bajar': return top > step ? `Bajar a ${fmtNum(top - step)} kg.` : 'Bajar el peso.';
+    case 'reps': return 'Mismo peso, buscar 1 rep más por serie.';
+    case 'molestia': return 'Molestia en ';
+    default: return '';
+  }
+}
+
+/** Guarda lo escrito en el comentario de la sesión. Devuelve true si cambió algo. */
+function commitNoteInput(el) {
+  const { id } = cur();
+  if (!id || !el.dataset.note) return false;
+  const date = el.dataset.note;
+  const before = getNote(state, date, id);
+  if ((before ? before.text : '') === el.value.trim()) return false;
+  setNote(state, date, id, before ? { text: el.value } : { text: el.value, next: ui.noteNext });
+  persist();
+  return true;
 }
 
 /** Objetivo del día para el ejercicio: series × repeticiones, zona y con quién va en superserie. */
@@ -1020,6 +1126,7 @@ function viewHistorial(ex) {
         ${s.sets.map((x) => `<li class="set-chip"><span class="kg">${esc(fmtNum(x.kg))} kg</span><span class="reps">× ${x.reps}</span></li>`).join('')}
       </ol>
       <p class="session-diff">${sessionDiff(s, prev)}</p>
+      ${sessionNote(id, s.date)}
     </li>`).join('');
 
   return `
@@ -1066,6 +1173,24 @@ function chartHTML(shown, values, sel, m) {
         <div class="chart-cols" style="grid-template-columns: repeat(${n}, minmax(0, 1fr))">${cols}</div>
       </div>
     </div>`;
+}
+
+function sessionNote(id, date) {
+  const n = getNote(state, date, id);
+  if (!n) return '';
+  const [kind, label] = !n.next
+    ? ['today', 'Sobre ese día']
+    : n.doneOn
+      ? ['ok', `Cumplida el ${fmtDateY(n.doneOn)}`]
+      : ['next', 'Para la próxima'];
+  return `
+      <div class="session-note session-note-${kind}">
+        ${icon('note', 16, 2.2)}
+        <div>
+          <span class="session-note-label">${esc(label)}</span>
+          <p>${esc(n.text)}</p>
+        </div>
+      </div>`;
 }
 
 function sessionDiff(s, prev) {
@@ -1597,6 +1722,55 @@ const actions = {
     if (nowDone && ex.rest > 0) startTimer(ex.rest, id);
     commit();
   },
+  'note-done'(el) {
+    const { id } = cur();
+    if (!id) return;
+    setNoteDone(state, el.dataset.date, id, cur().date);
+    ui.noteEdit = null;
+    commit();
+  },
+  'note-undo'(el) {
+    const { id } = cur();
+    if (!id) return;
+    setNoteDone(state, el.dataset.date, id, null);
+    commit();
+  },
+  'note-edit'(el) {
+    const { id } = cur();
+    if (!id) return;
+    ui.noteEdit = { id, date: el.dataset.date };
+    ui.focusAfter = 'note-edit';
+    render();
+  },
+  'note-edit-cancel'() {
+    ui.noteEdit = null;
+    render();
+  },
+  'note-edit-save'(el) {
+    const { id } = cur();
+    const field = document.getElementById('note-edit');
+    if (!id || !field) return;
+    const kept = setNote(state, el.dataset.date, id, { text: field.value });
+    ui.noteEdit = null;
+    commit();
+    toast(kept ? 'Nota guardada.' : 'Nota borrada.');
+  },
+  'note-chip'(el) {
+    const { id, date, ex } = cur();
+    if (!id) return;
+    const field = document.getElementById('comment-text');
+    const typed = field ? field.value.trim() : (getNote(state, date, id)?.text || '');
+    const add = chipText(el.dataset.chip, ex, getSets(state, date, id));
+    const text = typed ? `${typed} ${add}` : add;
+    const before = getNote(state, date, id);
+    setNote(state, date, id, before ? { text } : { text, next: ui.noteNext });
+    commit();
+    if (field) {
+      field.value = text;
+      field.focus();
+      field.setSelectionRange(text.length, text.length);
+    }
+  },
   'add-set'() {
     const { id, date } = cur();
     if (!id) return;
@@ -1757,6 +1931,18 @@ function commitSetInput(el) {
   render();
 }
 
+function onNoteNext(el) {
+  const { id, date } = cur();
+  if (!id) return;
+  ui.noteNext = el.checked;
+  if (getNote(state, date, id)) {
+    setNote(state, date, id, { next: el.checked });
+    commit();
+  } else {
+    render();
+  }
+}
+
 function onExField(el) {
   const { id } = cur();
   if (!id) return;
@@ -1788,6 +1974,7 @@ function bindEvents() {
       commitSetInput(active);
       active.blur();
     }
+    if (active && active !== el && active.matches && active.matches('textarea[data-note]')) commitNoteInput(active);
     const fn = actions[el.dataset.action];
     if (fn) fn(el, e);
   });
@@ -1795,6 +1982,8 @@ function bindEvents() {
   app.addEventListener('change', (e) => {
     const el = e.target;
     if (el.matches('input[data-field]')) commitSetInput(el);
+    else if (el.matches('textarea[data-note]')) { if (commitNoteInput(el)) render(); }
+    else if (el.matches('input[data-note-next]')) onNoteNext(el);
     else if (el.matches('input[data-photo]')) onPhotoChosen(el);
     else if (el.matches('input[data-import]')) onImportChosen(el);
     else if (el.matches('[data-exfield]')) onExField(el);
@@ -1806,6 +1995,8 @@ function bindEvents() {
     if (el.id === 'lib-search') {
       ui.query = el.value;
       render();
+    } else if (el.matches('textarea[data-note]')) {
+      commitNoteInput(el);
     } else if (el.id === 'new-ex-name') {
       ui.newName = el.value;
     }

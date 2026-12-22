@@ -108,7 +108,7 @@ Todas las funciones que modifican lo hacen sobre el mismo objeto `state`. Guarda
 
 | Función | Qué hace |
 |---|---|
-| `freshState(baseExercises)` | Estado inicial: copia cada ejercicio base agregando `photoOk: null, photoBad: null, rest: 90, step: 2.5, custom: false`; plan vacío; log vacío; `demo: false` |
+| `freshState(baseExercises)` | Estado inicial: copia cada ejercicio base agregando `photoOk: null, photoBad: null, rest: 90, step: 2.5, custom: false`; plan vacío; log vacío; `notes: {}`; `demo: false` |
 | `migrate(state, baseExercises)` | Completa lo que falte (ejercicios base nuevos, campos, días del plan) y descarta objetivos mal formados. El nombre, el grupo y la figura de los ejercicios base siguen a la biblioteca. Idempotente. Devuelve `state` |
 | `demoState(todayIso, baseExercises)` | Estado con `demo: true`: plan lunes/miércoles/viernes y 8 semanas de historial hacia atrás desde el lunes de la semana de `todayIso`, sin registros en esa semana. Debe incluir series con repeticiones distintas, algunas con pesos distintos y semanas con más o menos series. Determinístico (sin azar) |
 | `dayExercises(state, date)` | Ids del plan de ese día de la semana, más los ejercicios con registro en esa fecha que no estén en el plan |
@@ -128,9 +128,17 @@ Todas las funciones que modifican lo hacen sobre el mismo objeto `state`. Guarda
 | `movePlan(state, weekday, exId, dir)` | Sube (`-1`) o baja (`1`) el ejercicio en la lista del día |
 | `addExercise(state, { name, group })` | Crea un ejercicio propio (`custom: true`, sin claves ni figura). Devuelve el id nuevo |
 | `updateExercise(state, exId, patch)` | Cambia `name, group, cues, errors, rest, step, photoOk, photoBad` |
-| `deleteExercise(state, exId)` | Solo ejercicios propios: lo quita de `exercises` y de `plan`, conserva el `log`. Devuelve los ids de fotos a borrar |
+| `deleteExercise(state, exId)` | Solo ejercicios propios: lo quita de `exercises` y de `plan`, borra sus comentarios y conserva el `log`. Devuelve los ids de fotos a borrar |
+| `getNote(state, date, exId)` | Comentario `{text, next, doneOn}` de ese día y ejercicio, o `null` |
+| `setNote(state, date, exId, patch)` | `patch`: `text` y/o `next`. Crea (next `true`, doneOn `null`) o edita; con texto vacío borra y devuelve `null`. No toca `doneOn` |
+| `pendingNote(state, exId, date)` | Comentario con `next` más reciente anterior a `date`: `{date, text, next, doneOn, doneHere}` o `null` (cumplido: solo se ve el día en que se cumplió) |
+| `setNoteDone(state, noteDate, exId, doneOn)` | Marca (fecha ISO) o desmarca (`null`) el comentario como cumplido. `null` si no existe |
+| `notesOf(state, exId)` | `[{date, text, next, doneOn}]` del más nuevo al más viejo |
+| `NOTE_CHIPS` | Atajos de texto para comentarios: `{id, label}` |
 | `exportData(state)` | Texto JSON de la copia de seguridad |
 | `importData(text, baseExercises)` | Devuelve un `state` válido y migrado, o lanza `Error` con un mensaje en español para mostrar |
+
+Estado nuevo: `state.notes = { [fechaISO]: { [exId]: { text, next, doneOn } } }`. `next: true` = "para la próxima vez"; `doneOn` = fecha en que se tocó "Lo hice".
 
 `setField`, `stepField`, `toggleDone`, `addSet` y `removeLastSet` llaman a `ensureSets` por dentro.
 

@@ -23,6 +23,7 @@
 }
 
 :root {
+  --accent-tint: #262217;  --accent-line: #6B5620;
   --bg: #12151C;  --surface: #1B2029;  --raised: #252B37;
   --line: #323A49;  --line-strong: #4A5468;
   --text: #F2EFE8;  --muted: #A3ABBA;
@@ -517,6 +518,19 @@ textarea { min-height: 120px; resize: vertical; line-height: 1.45; }
   overflow-wrap: anywhere;
 }
 .list-summary { font-size: 13px; color: var(--muted); }
+.list-notes { font-size: 13px; font-weight: 600; color: var(--accent); }
+
+/* Nota "para la próxima" en la tarjeta de Hoy: una sola línea. */
+.ex-note {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--accent);
+}
+.ex-note .icon { flex: none; }
+.ex-note span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .cards { display: flex; flex-direction: column; gap: 10px; }
 
@@ -1073,6 +1087,77 @@ label.fig-empty { cursor: pointer; }
 .set-chip .reps { font-size: 13px; color: var(--muted); }
 .session-diff { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .session-diff .sep { color: var(--line-strong); }
+.session-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--raised);
+  --note-color: var(--muted);
+}
+.session-note .icon { flex: none; margin-top: 2px; color: var(--note-color); }
+.session-note div { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.session-note p { font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; white-space: pre-line; }
+.session-note-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--note-color);
+}
+.session-note-next { background: var(--accent-tint); --note-color: var(--accent); }
+.session-note-ok { background: var(--ok-tint); --note-color: var(--ok); }
+
+/* ---------- Comentarios en Registrar ---------- */
+
+.note-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--accent-tint);
+  border: 1.5px solid var(--accent-line);
+}
+.note-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.note-body { font-size: 16px; font-weight: 500; line-height: 1.4; overflow-wrap: anywhere; white-space: pre-line; }
+.note-actions { display: flex; gap: 8px; }
+.note-actions .btn { flex: 1; }
+.note-edit-btn { border: 1.5px solid var(--accent-line); color: var(--accent); }
+.note-done {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 4px 4px 12px;
+  border-radius: 12px;
+  background: var(--ok-tint);
+}
+.note-done p { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--ok); }
+.note-done .icon { flex: none; }
+textarea.note-text { min-height: 84px; resize: none; }
+.comment-saved { font-size: 12px; color: var(--muted); }
+.chip-sm { min-height: 40px; padding: 0 12px; font-size: 13px; }
+.chips:has(.chip-sm) { gap: 6px; }
+.check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.check input { width: 22px; height: 22px; margin: 0; flex: none; accent-color: var(--accent); }
 
 /* Progreso */
 .prog-summary { font-size: 17px; font-weight: 600; text-wrap: balance; }
@@ -1124,7 +1209,7 @@ label.fig-empty { cursor: pointer; }
   font-size: 16px;
 }
 .search input:focus { outline: none; border-color: var(--accent); }
-.search input::placeholder { color: var(--muted); }
+.search input::placeholder, textarea::placeholder { color: var(--muted); }
 
 .lib-list { display: flex; flex-direction: column; gap: 10px; }
 .lib-row {

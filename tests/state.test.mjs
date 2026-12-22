@@ -6,6 +6,7 @@ import {
   setField, stepField, toggleDone, addSet, removeLastSet, togglePlan, movePlan,
   addExercise, updateExercise, deleteExercise, exportData, importData,
   dayTitle, targetFor, planLabels, applyRoutine,
+  getNote, setNote, pendingNote, setNoteDone, notesOf, NOTE_CHIPS,
 } from '../js/state.js';
 import { BASE_EXERCISES } from '../js/library.js';
 import { ROUTINE } from '../js/routine.js';
@@ -345,4 +346,135 @@ test('la rutina real usa ejercicios que existen en la biblioteca', () => {
   assert.equal(ids.size, BASE_EXERCISES.length, 'ids únicos en la biblioteca');
   for (const b of BASE_EXERCISES) assert.ok(b.cues.length === 3 && b.errors.length === 3, `${b.id}: 3 claves y 3 errores`);
   assert.equal(s.exercises[s.plan[1][6]].name, 'Extensión de tríceps sobre la cabeza en polea');
+});
+
+/* ---------- Comentarios ---------- */
+
+test('freshState trae notes vacío y NOTE_CHIPS tiene los atajos', () => {
+  assert.deepEqual(freshState(BASE).notes, {});
+  assert.deepEqual(NOTE_CHIPS.map((c) => c.id), ['subir', 'mantener', 'bajar', 'reps', 'molestia']);
+});
+
+test('migrate limpia comentarios mal formados, normaliza y es idempotente', () => {
+  const s = freshState(BASE);
+  s.notes = {
+    [D1]: {
+      banca: { text: '  subir  ', next: 'si', doneOn: 'mañana' },
+      jalon: { text: '   ', next: true, doneOn: null },
+      inexistente: { text: 'x', next: true, doneOn: null },
+      militar: 'texto',
+      prensa: { text: 5 },
+      plancha: { text: 'ok', next: false, doneOn: D2 },
+    },
+    'no-fecha': { banca: { text: 'x' } },
+    [D2]: 'basura',
+    '2025-12-08': { banca: { text: '' } },
+  };
+  migrate(s, BASE);
+  assert.deepEqual(s.notes, {
+    [D1]: {
+      banca: { text: 'subir', next: true, doneOn: null },
+      plancha: { text: 'ok', next: false, doneOn: D2 },
+    },
+  });
+  const once = JSON.stringify(s);
+  migrate(s, BASE);
+  assert.equal(JSON.stringify(s), once);
+  const t = freshState(BASE);
+  t.notes = [];
+  migrate(t, BASE);
+  assert.deepEqual(t.notes, {});
+  delete t.notes;
+  assert.deepEqual(migrate(t, BASE).notes, {});
+});
+
+test('migrate pasa los comentarios de "Dominadas o jalón" al jalón sin pisar', () => {
+  const s = freshState(BASE_EXERCISES);
+  const n = (text) => ({ text, next: true, doneOn: null });
+  s.notes = {
+    '2026-12-09': { 'dominadas-o-jalon': n('a') },
+    '2026-12-16': { 'dominadas-o-jalon': n('b'), jalon: n('c') },
+  };
+  migrate(s, BASE_EXERCISES);
+  assert.deepEqual(s.notes['2026-12-09'], { jalon: n('a') });
+  assert.deepEqual(s.notes['2026-12-16'].jalon, n('c'), 'no pisa la del destino');
+});
+
+test('setNote crea, edita y borra con texto vacío', () => {
+  const s = freshState(BASE);
+  assert.equal(getNote(s, D1, 'banca'), null);
+  assert.deepEqual(setNote(s, D1, 'banca', { text: '  subir peso  ' }), { text: 'subir peso', next: true, doneOn: null });
+  setNoteDone(s, D1, 'banca', D2);
+  const edited = setNote(s, D1, 'banca', { text: 'subir 2 kg', next: false });
+  assert.deepEqual(edited, { text: 'subir 2 kg', next: false, doneOn: D2 });
+  assert.deepEqual(getNote(s, D1, 'banca'), edited);
+  setNote(s, D1, 'militar', { text: 'otra' });
+  assert.equal(setNote(s, D1, 'banca', { text: '  ' }), null);
+  assert.deepEqual(Object.keys(s.notes[D1]), ['militar']);
+  setNote(s, D1, 'militar', { text: '' });
+  assert.deepEqual(s.notes, {});
+  assert.equal(setNote(s, D1, 'banca', { text: '' }), null);
+  assert.deepEqual(s.notes, {});
+});
+
+test('pendingNote toma solo la más reciente anterior con next', () => {
+  const s = freshState(BASE);
+  setNote(s, '2025-11-10', 'banca', { text: 'vieja' });
+  setNote(s, D1, 'banca', { text: 'nueva' });
+  setNote(s, '2025-11-26', 'banca', { text: 'solo hoy', next: false });
+  setNote(s, D2, 'banca', { text: 'mismo día' });
+  setNote(s, '2025-12-10', 'banca', { text: 'futura' });
+  assert.deepEqual(pendingNote(s, 'banca', D2), { date: D1, text: 'nueva', next: true, doneOn: null, doneHere: false });
+  assert.equal(pendingNote(s, 'banca', '2025-11-10'), null, 'no ve la del mismo día');
+  assert.equal(pendingNote(s, 'militar', D2), null);
+  const solo = freshState(BASE);
+  setNote(solo, D1, 'banca', { text: 'x', next: false });
+  assert.equal(pendingNote(solo, 'banca', D2), null);
+});
+
+test('pendingNote con doneOn: se ve cumplida ese día y desaparece después', () => {
+  const s = freshState(BASE);
+  setNote(s, D1, 'banca', { text: 'subir' });
+  assert.equal(setNoteDone(s, D1, 'banca', D2).doneOn, D2);
+  assert.equal(pendingNote(s, 'banca', D2).doneHere, true);
+  assert.equal(pendingNote(s, 'banca', '2025-12-02'), null);
+  assert.equal(pendingNote(s, 'banca', '2025-12-08'), null);
+  setNoteDone(s, D1, 'banca', null);
+  assert.equal(pendingNote(s, 'banca', '2025-12-08').doneOn, null);
+  assert.equal(setNoteDone(s, D1, 'militar', D2), null);
+});
+
+test('notesOf ordena de la más nueva a la más vieja', () => {
+  const s = freshState(BASE);
+  setNote(s, D1, 'banca', { text: 'a' });
+  setNote(s, D2, 'banca', { text: 'b', next: false });
+  setNote(s, D2, 'militar', { text: 'c' });
+  assert.deepEqual(notesOf(s, 'banca'), [
+    { date: D2, text: 'b', next: false, doneOn: null },
+    { date: D1, text: 'a', next: true, doneOn: null },
+  ]);
+  assert.deepEqual(notesOf(s, 'prensa'), []);
+});
+
+test('deleteExercise borra los comentarios del ejercicio propio', () => {
+  const s = freshState(BASE);
+  const id = addExercise(s, { name: 'Mío', group: 'Core' });
+  setNote(s, D1, id, { text: 'x' });
+  setNote(s, D2, id, { text: 'y' });
+  setNote(s, D2, 'banca', { text: 'z' });
+  deleteExercise(s, id);
+  assert.deepEqual(Object.keys(s.notes), [D2]);
+  assert.deepEqual(Object.keys(s.notes[D2]), ['banca']);
+});
+
+test('importData rechaza notes mal formado y acepta copias sin notes', () => {
+  const s = freshState(BASE);
+  setNote(s, D1, 'banca', { text: 'subir' });
+  const back = importData(exportData(s), BASE);
+  assert.equal(back.notes[D1].banca.text, 'subir');
+  const bad = { ...JSON.parse(exportData(s)), notes: [] };
+  assert.throws(() => importData(JSON.stringify(bad), BASE), /Los comentarios de la copia están mal formados\./);
+  const old = JSON.parse(exportData(s));
+  delete old.notes;
+  assert.deepEqual(importData(JSON.stringify(old), BASE).notes, {});
 });

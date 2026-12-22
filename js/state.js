@@ -27,7 +27,7 @@ function emptyPlan() {
 export function freshState(baseExercises) {
   const exercises = {};
   for (const b of baseExercises) exercises[b.id] = makeExercise(b);
-  return { v: 1, exercises, plan: emptyPlan(), days: {}, log: {}, demo: false };
+  return { v: 1, exercises, plan: emptyPlan(), days: {}, log: {}, notes: {}, demo: false };
 }
 
 const isCount = (n) => Number.isInteger(n) && n >= 1;
@@ -112,8 +112,40 @@ export function migrate(state, baseExercises) {
     }
     if (!Object.keys(day).length) delete state.log[date];
   }
+  migrateNotes(state);
   state.demo = state.demo === true;
   return state;
+}
+
+/** Limpia y normaliza `state.notes`; pasa las notas de MERGED_EXERCISES. Idempotente. */
+function migrateNotes(state) {
+  if (!isObj(state.notes)) state.notes = {};
+  for (const date of Object.keys(state.notes)) {
+    const day = state.notes[date];
+    if (!isISO(date) || !isObj(day)) {
+      delete state.notes[date];
+      continue;
+    }
+    for (const [from, to] of Object.entries(MERGED_EXERCISES)) {
+      if (day[from] !== undefined && day[to] === undefined) {
+        day[to] = day[from];
+        delete day[from];
+      }
+    }
+    for (const id of Object.keys(day)) {
+      const n = day[id];
+      if (!state.exercises[id] || !isObj(n) || typeof n.text !== 'string' || !n.text.trim()) {
+        delete day[id];
+        continue;
+      }
+      day[id] = {
+        text: n.text.trim(),
+        next: typeof n.next === 'boolean' ? n.next : true,
+        doneOn: isISO(n.doneOn) ? n.doneOn : null,
+      };
+    }
+    if (!Object.keys(day).length) delete state.notes[date];
+  }
 }
 
 /* ---------- Datos de ejemplo ---------- */
@@ -326,6 +358,77 @@ export function removeLastSet(state, date, exId) {
   return sets;
 }
 
+/* ---------- Comentarios por ejercicio ---------- */
+
+/** Atajos de texto para los comentarios (la UI los muestra como chips). */
+export const NOTE_CHIPS = [
+  { id: 'subir', label: 'Subir peso' },
+  { id: 'mantener', label: 'Mantener' },
+  { id: 'bajar', label: 'Bajar peso' },
+  { id: 'reps', label: 'Más reps' },
+  { id: 'molestia', label: 'Molestia' },
+];
+
+/** Comentario `{text, next, doneOn}` de ese ejercicio en esa fecha, o null. */
+export function getNote(state, date, exId) {
+  return state.notes?.[date]?.[exId] || null;
+}
+
+/**
+ * Crea o edita el comentario. `patch` puede traer `text` y/o `next`. Con texto vacío lo borra
+ * (y el día si queda vacío) y devuelve null. Editar no toca `doneOn`.
+ */
+export function setNote(state, date, exId, patch) {
+  if (!isObj(state.notes)) state.notes = {};
+  const cur = state.notes[date]?.[exId] || { text: '', next: true, doneOn: null };
+  const note = { ...cur };
+  if (patch && 'text' in patch) note.text = String(patch.text ?? '').trim();
+  if (patch && typeof patch.next === 'boolean') note.next = patch.next;
+  if (!note.text) {
+    if (state.notes[date]) {
+      delete state.notes[date][exId];
+      if (!Object.keys(state.notes[date]).length) delete state.notes[date];
+    }
+    return null;
+  }
+  (state.notes[date] ||= {})[exId] = note;
+  return note;
+}
+
+/**
+ * Comentario "para la próxima vez" más reciente de `exId` anterior a `date`, o null.
+ * Si ya se cumplió, solo se devuelve hasta el día en que se cumplió (`doneHere`).
+ */
+export function pendingNote(state, exId, date) {
+  let best = null;
+  for (const [d, day] of Object.entries(state.notes || {})) {
+    const n = day?.[exId];
+    if (n && n.next === true && d < date && (!best || d > best.date)) best = { date: d, note: n };
+  }
+  if (!best) return null;
+  const { text, next, doneOn } = best.note;
+  if (doneOn !== null && doneOn < date) return null;
+  return { date: best.date, text, next, doneOn, doneHere: doneOn === date };
+}
+
+/** Marca (fecha ISO) o desmarca (null) como cumplido el comentario de `noteDate`. Devuelve la nota o null. */
+export function setNoteDone(state, noteDate, exId, doneOn) {
+  const n = state.notes?.[noteDate]?.[exId];
+  if (!n) return null;
+  n.doneOn = doneOn;
+  return n;
+}
+
+/** Todos los comentarios del ejercicio, del más nuevo al más viejo: `[{date, text, next, doneOn}]`. */
+export function notesOf(state, exId) {
+  const out = [];
+  for (const [date, day] of Object.entries(state.notes || {})) {
+    const n = day?.[exId];
+    if (n) out.push({ date, text: n.text, next: n.next, doneOn: n.doneOn });
+  }
+  return out.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+}
+
 /* ---------- Plan semanal ---------- */
 
 export function togglePlan(state, wd, exId) {
@@ -399,6 +502,10 @@ export function deleteExercise(state, exId) {
   for (const day of Object.values(state.days || {})) {
     if (day?.targets) delete day.targets[exId];
   }
+  for (const date of Object.keys(state.notes || {})) {
+    delete state.notes[date][exId];
+    if (!Object.keys(state.notes[date]).length) delete state.notes[date];
+  }
   return [ex.photoOk, ex.photoBad].filter(Boolean);
 }
 
@@ -425,6 +532,7 @@ export function importData(text, baseExercises) {
   if (!isObj(data.exercises)) fail('Faltan los ejercicios en la copia.');
   if (!isObj(data.log)) fail('Falta el registro de entrenamientos en la copia.');
   if (data.plan !== undefined && !isObj(data.plan)) fail('El plan semanal de la copia está mal formado.');
+  if (data.notes !== undefined && !isObj(data.notes)) fail('Los comentarios de la copia están mal formados.');
 
   for (const [id, ex] of Object.entries(data.exercises)) {
     if (!isObj(ex) || typeof ex.name !== 'string') fail(`El ejercicio "${id}" está mal formado.`);
