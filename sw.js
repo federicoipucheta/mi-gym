@@ -2,12 +2,16 @@
 // Estrategia: red primero con 3 s de espera; si falla o tarda, la caché.
 // Lo que llega bien de la red actualiza la caché.
 
-const CACHE_VERSION = 'v8';
+const CACHE_VERSION = 'v9';
 const CACHE = 'mi-gym-' + CACHE_VERSION;
+// Animaciones (GIF): caché aparte que NO se borra al subir CACHE_VERSION,
+// así una actualización de la app no vuelve a bajar unos 5 MB.
+const MEDIA_CACHE = 'mi-gym-media-v1';
 const NETWORK_TIMEOUT_MS = 3000;
 
 // Rutas relativas a este archivo (sw.js está en la raíz del proyecto).
 const BASE = new URL('./', self.location).href;
+const MEDIA_PREFIX = new URL('media/', BASE).pathname;
 const SHELL_PATHS = [
   './',
   'index.html',
@@ -19,6 +23,7 @@ const SHELL_PATHS = [
   'js/library.js',
   'js/routine.js',
   'js/sync.js',
+  'js/media.js',
   'manifest.webmanifest',
   'icons/icon-180.png',
   'icons/icon-192.png',
@@ -56,14 +61,45 @@ self.addEventListener('install', (event) => {
       await self.skipWaiting();
     })()
   );
+  // Los GIF se bajan en paralelo con la app, sin que skipWaiting espere por ellos.
+  // guardarGifs nunca rechaza, así que un fallo no rompe la instalación.
+  event.waitUntil(guardarGifs());
 });
+
+// Lee js/media.js como texto (el service worker es clásico, no puede importarlo)
+// y guarda en MEDIA_CACHE cada GIF que todavía no esté, uno por uno.
+async function guardarGifs() {
+  try {
+    const res = await fetch(new URL('js/media.js', BASE).href, { cache: 'reload' });
+    if (!res.ok) return;
+    const texto = await res.text();
+    const rutas = new Set(texto.match(/media\/ejercicios\/[^'"`\s)]+\.gif/g) || []);
+    const mediaCache = await caches.open(MEDIA_CACHE);
+    for (const ruta of rutas) {
+      const url = new URL(ruta, BASE).href;
+      try {
+        if (await mediaCache.match(url)) continue;
+        const gif = await fetch(url, { cache: 'reload' });
+        if (gif.ok) await mediaCache.put(url, gif);
+      } catch (err) {
+        // Sin conexión o GIF ausente: se omite y se sigue con el próximo.
+      }
+    }
+  } catch (err) {
+    // Sin conexión o lista ilegible: no hay GIF guardados, la app sigue igual.
+  }
+}
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
       const keys = await caches.keys();
+      // Se borran las cachés viejas de la app y las de animaciones de otra versión;
+      // se conserva MEDIA_CACHE vigente.
       await Promise.all(
-        keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))
+        keys
+          .filter((k) => k !== CACHE && k !== MEDIA_CACHE)
+          .map((k) => caches.delete(k))
       );
       await self.clients.claim();
     })()
@@ -80,7 +116,27 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(handleGet(event, req));
 });
 
+// Animaciones bajo media/: primero MEDIA_CACHE; si no están, red y se guardan.
+function esMedia(req) {
+  return new URL(req.url).pathname.startsWith(MEDIA_PREFIX);
+}
+
+async function handleMedia(req) {
+  const mediaCache = await caches.open(MEDIA_CACHE);
+  const guardada = await mediaCache.match(req);
+  if (guardada) return guardada;
+  try {
+    const res = await fetch(req);
+    if (res.ok) mediaCache.put(req, res.clone()).catch(() => {});
+    return res;
+  } catch (err) {
+    return Response.error();
+  }
+}
+
 async function handleGet(event, req) {
+  if (esMedia(req)) return handleMedia(req);
+
   const cache = await caches.open(CACHE);
 
   // Red, actualizando la caché cuando la respuesta llega bien.

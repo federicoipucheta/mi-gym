@@ -582,6 +582,47 @@ textarea { min-height: 120px; resize: vertical; line-height: 1.45; }
 .partial .ex-progress-num { color: var(--accent); }
 .complete .ex-progress-num { color: var(--ok); }
 
+/* Miniatura de la animación (Hoy y Biblioteca). Los GIF tienen fondo blanco. */
+.thumb {
+  position: relative;
+  flex: none;
+  width: 76px;
+  height: 76px;
+  border-radius: 12px;
+  background: #FFFFFF;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--steel);
+}
+.thumb img { width: 100%; height: 100%; object-fit: contain; }
+/* Ejercicio sin animación: mismo tamaño, gris, para que la lista quede alineada. */
+.thumb-none { background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); color: var(--steel); }
+.thumb-tag {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  min-width: 22px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.thumb-tag-super { color: var(--accent); }
+.ex-card-link.has-thumb { flex-direction: row; align-items: flex-start; gap: 12px; padding: 12px; }
+.ex-card-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.has-thumb .ex-card-top { padding-top: 2px; }
+/* Con miniatura queda menos ancho: Objetivo y Última vez entran en una fila. */
+.has-thumb .stat-row { gap: 8px 16px; }
+.has-thumb .stat-row .stat { flex-basis: 100px; }
+
 .stat { display: flex; flex-direction: column; gap: 2px; }
 .stat-label {
   font-size: 11px;
@@ -941,6 +982,147 @@ label.fig-empty { cursor: pointer; }
 .cues.bad .cue-n { background: var(--bad); }
 .cues li span:last-child { padding-top: 1px; overflow-wrap: anywhere; }
 
+/* Técnica con animación */
+.anim { display: flex; flex-direction: column; gap: 8px; }
+.anim-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  background: #FFFFFF;
+  border-radius: 18px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink);
+}
+.anim-frame img { width: 100%; height: 100%; object-fit: contain; }
+.anim-chip {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(18, 21, 28, 0.82);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  pointer-events: none;
+}
+.anim-chip .icon { fill: currentColor; }
+.anim-full-btn {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: rgba(18, 21, 28, 0.82);
+  color: var(--text);
+}
+.anim-full-btn:active { background: var(--ink); }
+.anim-still { flex-direction: column; gap: 14px; padding: 24px; text-align: center; }
+.anim-still-icon { color: var(--steel); }
+.anim-play { background: var(--ink); color: var(--text); font-weight: 700; padding: 0 22px; }
+.anim-still-note { max-width: 240px; font-size: 13px; color: var(--line-strong); text-wrap: pretty; }
+.anim-credit { font-size: 12px; color: var(--muted); }
+
+.card-title-lg {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.muscles { gap: 14px; padding: 16px; }
+.muscle-group { display: flex; flex-direction: column; gap: 8px; }
+.muscle-label { font-size: 13px; font-weight: 600; color: var(--muted); }
+.muscle-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.muscle { border-radius: 999px; line-height: 1.25; }
+.muscle-main { padding: 8px 14px; background: var(--accent); color: var(--ink); font-size: 15px; font-weight: 700; }
+.muscle-sec { padding: 7px 13px; border: 1px solid var(--line-strong); font-size: 14px; font-weight: 500; }
+
+.cue-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 12px 16px 16px;
+  border-radius: 14px;
+  background: var(--ok-tint);
+  border: 1.5px solid var(--ok);
+}
+.cue-card.bad { background: var(--bad-tint); border-color: var(--bad); }
+.cue-card-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ok);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.cue-card.bad .cue-card-title { color: var(--bad); }
+.cue-card .icon { flex: none; }
+.cue-text {
+  list-style: decimal;
+  padding-left: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.cue-text li { overflow-wrap: anywhere; }
+.cue-text li::marker { color: var(--muted); font-variant-numeric: tabular-nums; }
+.cue-card .btn-quiet { color: var(--text); }
+
+/* Pantalla completa */
+.anim-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: calc(var(--safe-top) + 64px) calc(var(--safe-right) + 16px) calc(var(--safe-bottom) + 24px) calc(var(--safe-left) + 16px);
+  background: #0A0C10;
+  overscroll-behavior: contain;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+.anim-overlay-frame {
+  width: min(100%, 720px, calc(100dvh - var(--safe-top) - var(--safe-bottom) - 140px));
+  aspect-ratio: 1 / 1;
+  background: #FFFFFF;
+  border-radius: 18px;
+  overflow: hidden;
+}
+.anim-overlay-frame img { width: 100%; height: 100%; object-fit: contain; }
+.anim-overlay-hint { font-size: 14px; color: var(--muted); }
+.anim-close {
+  position: absolute;
+  top: calc(var(--safe-top) + 12px);
+  right: calc(var(--safe-right) + 12px);
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  background: var(--raised);
+  color: var(--text);
+}
+
 /* Historial */
 .hist-big {
   display: flex;
@@ -1229,6 +1411,7 @@ textarea.note-text { min-height: 84px; resize: none; }
   padding: 12px 8px 12px 16px;
 }
 .lib-link:active { background: var(--raised); }
+.lib-link.has-thumb { gap: 14px; padding: 10px 8px 10px 10px; }
 .lib-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .lib-name { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
 .lib-chevron { flex: none; color: var(--muted); margin-right: 4px; }
@@ -1381,6 +1564,8 @@ textarea.note-text { min-height: 84px; resize: none; }
   .day:hover:not([aria-pressed="true"]), .step-btn:hover { background: var(--raised); }
   .btn-accent:hover, .btn-danger:hover { filter: brightness(1.06); }
   .ex-card-link:hover, .lib-link:hover, .prog-row:hover { background: var(--raised); }
+  .anim-full-btn:hover { background: var(--ink); }
+  .anim-close:hover { background: var(--line); }
   .tab:hover { color: var(--text); }
   .tab[aria-current="page"]:hover { color: var(--accent); }
   .pass-toggle:hover { background: var(--line); color: var(--text); }

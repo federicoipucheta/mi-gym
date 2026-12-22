@@ -1,0 +1,320 @@
+{
+  "sentadilla": {
+    "edbId": "qXTaZnJ",
+    "edbName": "barbell full squat",
+    "approx": false,
+    "reason": "Sentadilla trasera con barra, recorrido completo."
+  },
+  "prensa": {
+    "edbId": "10Z2DXU",
+    "edbName": "sled 45° leg press",
+    "approx": false,
+    "reason": "Prensa a 45° (trineo), con las dos piernas."
+  },
+  "zancadas": {
+    "edbId": "RRWFUcw",
+    "edbName": "dumbbell lunge",
+    "approx": false,
+    "reason": "Zancada hacia adelante con mancuernas."
+  },
+  "peso-muerto-rumano": {
+    "edbId": "wQ2c4XD",
+    "edbName": "barbell romanian deadlift",
+    "approx": false,
+    "reason": "Rumano con barra, rodillas apenas flexionadas. Se descartó o6LqKKP: el servidor no devuelve el GIF."
+  },
+  "extension-cuadriceps": {
+    "edbId": "my33uHU",
+    "edbName": "Machine Leg Extension",
+    "approx": false,
+    "reason": "Extensión de cuádriceps en máquina."
+  },
+  "curl-femoral": {
+    "edbId": "17lJ1kr",
+    "edbName": "Machine Lying Leg Curl",
+    "approx": false,
+    "reason": "Curl femoral acostado en máquina (las claves hablan de la cadera apoyada)."
+  },
+  "hip-thrust": {
+    "edbId": "qKBpF7I",
+    "edbName": "barbell glute bridge",
+    "approx": true,
+    "reason": "No hay hip thrust con la espalda en el banco; es el puente de glúteos con barra apoyado en el piso, mismo movimiento de cadera."
+  },
+  "gemelos": {
+    "edbId": "ykUOVze",
+    "edbName": "Machine Standing Calf Raise",
+    "approx": false,
+    "reason": "Elevación de talones parado en máquina."
+  },
+  "sentadilla-bulgara": {
+    "edbId": "qx4fgX7",
+    "edbName": "dumbbell single leg split squat",
+    "approx": false,
+    "reason": "Sentadilla búlgara con mancuernas, pie de atrás sobre el banco."
+  },
+  "banca": {
+    "edbId": "EIeI8Vf",
+    "edbName": "barbell bench press",
+    "approx": false,
+    "reason": "Press plano con barra."
+  },
+  "press-inclinado": {
+    "edbId": "B3Rxp6L",
+    "edbName": "Dumbbell Incline Bench Press",
+    "approx": false,
+    "reason": "Press inclinado con mancuernas."
+  },
+  "aperturas": {
+    "edbId": "yz9nUhF",
+    "edbName": "dumbbell fly",
+    "approx": false,
+    "reason": "Aperturas con mancuernas en banco plano."
+  },
+  "fondos": {
+    "edbId": "9WTm7dq",
+    "edbName": "chest dip",
+    "approx": false,
+    "reason": "Fondos en paralelas con el torso inclinado (versión pecho)."
+  },
+  "flexiones": {
+    "edbId": "I4hDWkc",
+    "edbName": "push-up",
+    "approx": false,
+    "reason": "Flexión de brazos clásica."
+  },
+  "peso-muerto": {
+    "edbId": "ila4NZS",
+    "edbName": "barbell deadlift",
+    "approx": false,
+    "reason": "Peso muerto convencional con barra."
+  },
+  "remo-barra": {
+    "edbId": "eZyBC3j",
+    "edbName": "barbell bent over row",
+    "approx": false,
+    "reason": "Remo inclinado con barra, agarre prono."
+  },
+  "dominadas": {
+    "edbId": "lBDjFxJ",
+    "edbName": "pull-up",
+    "approx": false,
+    "reason": "Dominada con agarre prono."
+  },
+  "jalon": {
+    "edbId": "eYnzaCm",
+    "edbName": "cable bar lateral pulldown",
+    "approx": false,
+    "reason": "Jalón al pecho en polea con barra, agarre ancho."
+  },
+  "remo-mancuerna": {
+    "edbId": "C0MA9bC",
+    "edbName": "Dumbbell Single-Arm Bent-Over Row",
+    "approx": false,
+    "reason": "Remo a un brazo con mancuerna, mano apoyada en el banco."
+  },
+  "remo-polea": {
+    "edbId": "hvV79Si",
+    "edbName": "cable low seated row",
+    "approx": false,
+    "reason": "Remo sentado en polea baja. Se descartó A3P4O0R: el servidor no devuelve el GIF."
+  },
+  "militar": {
+    "edbId": "wdRZISl",
+    "edbName": "Barbell Standing Close-Grip Military Press",
+    "approx": false,
+    "reason": "Press militar de pie con barra; el agarre es el del ancho de hombros aunque el nombre diga \"close-grip\"."
+  },
+  "elevaciones-laterales": {
+    "edbId": "DsgkuIt",
+    "edbName": "dumbbell lateral raise",
+    "approx": false,
+    "reason": "Elevaciones laterales de pie con mancuernas."
+  },
+  "pajaros": {
+    "edbId": "v1qBec9",
+    "edbName": "dumbbell rear lateral raise",
+    "approx": false,
+    "reason": "Pájaros: elevación posterior con mancuernas, torso inclinado."
+  },
+  "face-pull": {
+    "edbId": "ZfyAGhK",
+    "edbName": "cable standing rear delt row (with rope)",
+    "approx": false,
+    "reason": "No hay uno llamado \"face pull\", pero este es el mismo movimiento: polea a la altura de la cara, cuerda hacia la frente con los codos altos."
+  },
+  "curl-barra": {
+    "edbId": "25GPyDY",
+    "edbName": "barbell curl",
+    "approx": false,
+    "reason": "Curl de bíceps de pie con barra."
+  },
+  "curl-martillo": {
+    "edbId": "2NpxjC1",
+    "edbName": "dumbbell hammer curl",
+    "approx": false,
+    "reason": "Curl martillo de pie con mancuernas, palmas enfrentadas."
+  },
+  "curl-mancuernas": {
+    "edbId": "NbVPDMW",
+    "edbName": "dumbbell biceps curl",
+    "approx": false,
+    "reason": "Curl con mancuernas que gira la muñeca al subir (supinación)."
+  },
+  "triceps-polea": {
+    "edbId": "dU605di",
+    "edbName": "cable pushdown (with rope attachment)",
+    "approx": false,
+    "reason": "Extensión de tríceps en polea alta con cuerda."
+  },
+  "triceps-sobre-cabeza": {
+    "edbId": "2IxROQ1",
+    "edbName": "cable overhead triceps extension (rope attachment)",
+    "approx": false,
+    "reason": "Extensión de tríceps sobre la cabeza en polea con cuerda."
+  },
+  "press-frances": {
+    "edbId": "h8LFzo9",
+    "edbName": "barbell lying triceps extension skull crusher",
+    "approx": true,
+    "reason": "Press francés acostado con barra recta: no hay uno con barra Z que baje a la frente (el de barra Z baja detrás de la cabeza)."
+  },
+  "fondos-banco": {
+    "edbId": "RrLske5",
+    "edbName": "bench dip (knees bent)",
+    "approx": false,
+    "reason": "Fondos con las manos en el banco y las rodillas flexionadas."
+  },
+  "plancha": {
+    "edbId": "VBAWRPG",
+    "edbName": "weighted front plank",
+    "approx": true,
+    "reason": "No hay plancha sin peso; es la plancha sobre antebrazos con un disco en la espalda."
+  },
+  "elevacion-piernas": {
+    "edbId": "WhuFnR7",
+    "edbName": "lying leg raise flat bench",
+    "approx": false,
+    "reason": "Elevación de piernas acostado en banco plano."
+  },
+  "crunch": {
+    "edbId": "TFqbd8t",
+    "edbName": "crunch floor",
+    "approx": false,
+    "reason": "Crunch en el piso, manos detrás de la cabeza."
+  },
+  "rueda-abdominal": {
+    "edbId": "NAgVB3t",
+    "edbName": "wheel rollout",
+    "approx": false,
+    "reason": "Rueda abdominal desde las rodillas."
+  },
+  "gemelos-sentado": {
+    "edbId": "bOOdeyc",
+    "edbName": "Machine Seated Calf Raise",
+    "approx": false,
+    "reason": "Elevación de talones sentado en máquina."
+  },
+  "abduccion-cadera": {
+    "edbId": "CHpahtl",
+    "edbName": "Machine Seated Hip Abduction",
+    "approx": false,
+    "reason": "Abducción de cadera sentado en máquina."
+  },
+  "aduccion-cadera": {
+    "edbId": "oHsrypV",
+    "edbName": "Machine Seated Hip Adduction",
+    "approx": false,
+    "reason": "Aducción de cadera sentado en máquina."
+  },
+  "press-inclinado-maquina": {
+    "edbId": "jHAnWmT",
+    "edbName": "Machine Incline Chest Press",
+    "approx": false,
+    "reason": "Press inclinado en máquina de palanca."
+  },
+  "pec-deck": {
+    "edbId": "v3xmPAR",
+    "edbName": "Machine Seated Fly",
+    "approx": false,
+    "reason": "Aperturas sentado en máquina (pec deck)."
+  },
+  "declinado-o-fondos": {
+    "edbId": "GrO65fd",
+    "edbName": "barbell decline bench press",
+    "approx": false,
+    "reason": "Primera opción del nombre: press declinado con barra."
+  },
+  "press-declinado-maquina": {
+    "edbId": "vsVoPHt",
+    "edbName": "Machine Decline Chest Press",
+    "approx": false,
+    "reason": "Press declinado en máquina de palanca: sí existe en máquina y reemplaza al de la Smith (ETZfAbZ) previsto en el plan."
+  },
+  "cruce-poleas-alto-bajo": {
+    "edbId": "0CXGHya",
+    "edbName": "Cable Crossover",
+    "approx": false,
+    "reason": "Cruce de poleas desde arriba, las manos se juntan a la altura del ombligo."
+  },
+  "dominadas-o-jalon": {
+    "edbId": "lBDjFxJ",
+    "edbName": "pull-up",
+    "approx": false,
+    "reason": "Primera opción del nombre: dominada con agarre prono (la misma que Dominadas)."
+  },
+  "pullover-polea": {
+    "edbId": "x69MAlq",
+    "edbName": "cable straight arm pulldown",
+    "approx": false,
+    "reason": "Pullover de pie en polea alta con barra, brazos estirados."
+  },
+  "remo-barra-o-t": {
+    "edbId": "eZyBC3j",
+    "edbName": "barbell bent over row",
+    "approx": false,
+    "reason": "Primera opción del nombre: remo inclinado con barra (el mismo que Remo con barra)."
+  },
+  "remo-maquina-pecho": {
+    "edbId": "7I6LNUG",
+    "edbName": "Machine Seated Row",
+    "approx": false,
+    "reason": "Remo sentado en máquina con apoyo de pecho."
+  },
+  "militar-mancuernas": {
+    "edbId": "znQUdHY",
+    "edbName": "dumbbell seated shoulder press",
+    "approx": false,
+    "reason": "Press de hombros sentado con mancuernas, respaldo casi vertical."
+  },
+  "laterales-polea": {
+    "edbId": "wEulIzp",
+    "edbName": "Cable Single-Arm Lateral Raise",
+    "approx": false,
+    "reason": "Elevación lateral a un brazo en polea baja, cable cruzando por delante."
+  },
+  "curl-inclinado": {
+    "edbId": "ae9UoXQ",
+    "edbName": "dumbbell incline curl",
+    "approx": false,
+    "reason": "Curl con mancuernas en banco inclinado, brazos colgando detrás del torso."
+  },
+  "curl-predicador": {
+    "edbId": "qOgPVf6",
+    "edbName": "barbell preacher curl",
+    "approx": false,
+    "reason": "Curl predicador con barra."
+  },
+  "elevacion-rodillas": {
+    "edbId": "VEcJRo2",
+    "edbName": "hanging leg hip raise",
+    "approx": false,
+    "reason": "Colgado de la barra, sube las rodillas al pecho enrollando la pelvis."
+  },
+  "pallof": {
+    "edbId": "9pa4H5m",
+    "edbName": "band horizontal pallof press",
+    "approx": true,
+    "reason": "Solo existe con banda elástica; el movimiento es el mismo que en polea."
+  }
+}
