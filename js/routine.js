@@ -8,14 +8,14 @@
 
 export const ROUTINE = {
   1: {
-    rev: 1,
+    rev: 2,
     name: 'Push A + piernas pesadas',
     items: [
       { id: 'sentadilla', sets: 3, reps: [6, 8], zone: 'Cuádriceps y glúteo' },
       { id: 'peso-muerto-rumano', sets: 3, reps: [8, 10], zone: 'Isquios y glúteo' },
       { id: 'banca', sets: 3, reps: [6, 8], zone: 'Pecho medio' },
       { id: 'press-inclinado', sets: 3, reps: [8, 10], zone: 'Pecho alto' },
-      { id: 'fondos', sets: 2, reps: [8, 12], zone: 'Pecho bajo + tríceps' },
+      { id: 'press-declinado-maquina', sets: 2, reps: [8, 12], zone: 'Pecho bajo + tríceps' },
       { id: 'elevaciones-laterales', sets: 4, reps: [12, 15], zone: 'Hombro lateral', superset: 'A' },
       { id: 'triceps-sobre-cabeza', sets: 3, reps: [10, 12], zone: 'Tríceps, cabeza larga', superset: 'A' },
       { id: 'triceps-polea', sets: 2, reps: [12, 15], zone: 'Tríceps, lateral y medial' },
@@ -37,13 +37,13 @@ export const ROUTINE = {
     ],
   },
   3: {
-    rev: 1,
+    rev: 2,
     name: 'Push B + piernas suaves (fútbol a la noche)',
     items: [
       { id: 'militar-mancuernas', sets: 3, reps: [6, 10], zone: 'Hombro anterior' },
       { id: 'press-inclinado-maquina', sets: 2, reps: [10, 12], zone: 'Pecho alto' },
       { id: 'pec-deck', sets: 2, reps: [12, 15], zone: 'Pecho medio' },
-      { id: 'declinado-o-fondos', sets: 2, reps: [10, 12], zone: 'Pecho bajo' },
+      { id: 'cruce-poleas-alto-bajo', sets: 2, reps: [12, 15], zone: 'Pecho bajo' },
       { id: 'laterales-polea', sets: 4, reps: [12, 15], zone: 'Hombro lateral', superset: 'A' },
       { id: 'press-frances', sets: 3, reps: [10, 12], zone: 'Tríceps, cabeza larga', superset: 'A' },
       { id: 'triceps-polea', sets: 2, reps: [12, 15], zone: 'Tríceps, lateral y medial', superset: 'B' },

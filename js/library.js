@@ -263,6 +263,18 @@ export const BASE_EXERCISES = [
     figure: null,
   },
   {
+    id: 'press-declinado-maquina', name: 'Press declinado en máquina', group: 'Pecho',
+    cues: ['Asiento a una altura que deje las manijas a la altura de la parte baja del pecho', 'Espalda apoyada y omóplatos juntos', 'Codos a unos 45° del cuerpo; empujá hacia abajo y adelante sin trabar los codos'],
+    errors: ['Abrir los codos en cruz, a 90° del cuerpo', 'Despegar la espalda del respaldo al empujar', 'Soltar el peso de golpe en la vuelta'],
+    figure: null,
+  },
+  {
+    id: 'cruce-poleas-alto-bajo', name: 'Cruce de poleas de arriba hacia abajo', group: 'Pecho',
+    cues: ['Poleas arriba, un paso adelante y torso apenas inclinado', 'Codos apenas flexionados y fijos durante todo el recorrido', 'Llevá las manos hacia abajo y adelante hasta juntarlas a la altura del ombligo'],
+    errors: ['Doblar y estirar los codos: se vuelve un press', 'Encoger los hombros o dejar que se adelanten', 'Volver de golpe y perder el estiramiento del pecho'],
+    figure: null,
+  },
+  {
     id: 'dominadas-o-jalon', name: 'Dominadas o jalón al pecho', group: 'Espalda',
     cues: ['Empezá con los hombros abajo, lejos de las orejas', 'Llevá los codos hacia las costillas', 'Bajá controlado hasta estirar los brazos'],
     errors: ['Balancear el cuerpo para subir o tirar', 'Encoger los hombros hacia las orejas', 'Recorrido corto, sin estirar arriba'],
