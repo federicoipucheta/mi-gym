@@ -381,6 +381,13 @@ export const MEDIA = {
     source: { id: 'Qa55kX1', name: 'sled hack squat' },
     approx: false,
   },
+  'prensa-una-pierna': {
+    gif: 'media/ejercicios/prensa-una-pierna.gif',
+    primary: ['Glúteos'],
+    secondary: ['Cuádriceps', 'Isquiotibiales', 'Gemelos'],
+    source: { id: 'WWD6FzI', name: 'Sled 45 Degrees Single-Leg Press' },
+    approx: false,
+  },
   'zancada-atras': {
     gif: 'media/ejercicios/zancada-atras.gif',
     primary: ['Glúteos'],

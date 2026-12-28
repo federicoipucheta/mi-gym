@@ -429,6 +429,12 @@ export const BASE_EXERCISES = [
     figure: null,
   },
   {
+    id: 'prensa-una-pierna', name: 'Prensa a una pierna', group: 'Piernas',
+    cues: ['Pie alto en la plataforma, en el centro', 'Bajá hasta que la rodilla se acerque al pecho', 'Empujá con el talón, cadera pegada al respaldo'],
+    errors: ['Despegar la cola del respaldo al bajar', 'Rodilla que se cierra hacia adentro', 'Empujar con la punta del pie'],
+    figure: null,
+  },
+  {
     id: 'zancada-atras', name: 'Zancada hacia atrás', group: 'Piernas',
     cues: ['Paso largo hacia atrás, torso firme', 'Bajá hasta que la rodilla de atrás casi toque el piso', 'Subí empujando con el talón de la pierna de adelante'],
     errors: ['Paso corto: la rodilla de adelante pasa mucho la punta del pie', 'Rodilla de adelante que se cae hacia adentro', 'Empujar con la pierna de atrás'],

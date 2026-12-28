@@ -580,5 +580,16 @@
     "secondaryMuscles": [
       "obliques"
     ]
+  },
+  "WWD6FzI": {
+    "name": "Sled 45 Degrees Single-Leg Press",
+    "targetMuscles": [
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "quadriceps",
+      "hamstrings",
+      "calves"
+    ]
   }
 }

@@ -76,14 +76,14 @@ const FEDE = {
 // de tirón, 72 h entre las dos sesiones de cada músculo. Miércoles queda de descanso. El plan
 // completo, con qué parte de cada músculo trabaja cada ejercicio, está en
 // design/plan-fuerza-euge.html (repo principal). Cada día va en rev 4 para pisar la rutina que
-// tenía (la de fede, rev 2 a 3). Ya no sale de FEDE: los cambios a la de fede no le llegan.
+// tenía (la de fede, rev 2 a 3). Lunes en rev 5: la búlgara pasó a prensa a una pierna (2026-12-27). Ya no sale de FEDE: los cambios a la de fede no le llegan.
 const EUGE = {
   1: {
-    rev: 4,
+    rev: 5,
     name: 'A1 · Empuje: cuádriceps + pecho y hombro',
     items: [
       { id: 'sentadilla-hack', sets: 4, reps: [6, 10], zone: 'Vastos del cuádriceps y glúteo inferior · bajar profundo · descanso 2–3 min' },
-      { id: 'sentadilla-bulgara', sets: 3, reps: [8, 10], zone: 'Glúteo inferior · en Smith, paso largo · 8–10 por pierna · descanso 2 min' },
+      { id: 'prensa-una-pierna', sets: 3, reps: [10, 12], zone: 'Glúteo inferior · pie alto en la plataforma · 10–12 por pierna · descanso 2 min' },
       { id: 'extension-cuadriceps', sets: 3, reps: [10, 15], zone: 'Recto femoral · respaldo bien reclinado, 1 s arriba · descanso 90 s' },
       { id: 'aduccion-cadera', sets: 2, reps: [12, 15], zone: 'Aductores · abrir todo y volver lento · descanso 90 s' },
       { id: 'crunch-polea', sets: 2, reps: [10, 15], zone: 'Recto abdominal · enrollar la columna · descanso 60–90 s' },

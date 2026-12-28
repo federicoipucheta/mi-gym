@@ -364,5 +364,11 @@
     "edbName": "cable kneeling crunch",
     "approx": false,
     "reason": "Crunch de rodillas en polea alta con soga."
+  },
+  "prensa-una-pierna": {
+    "edbId": "WWD6FzI",
+    "edbName": "Sled 45 Degrees Single-Leg Press",
+    "approx": false,
+    "reason": "Prensa a 45° con una pierna. Se descartó 4H86mXM: el servidor no devuelve el GIF."
   }
 }
