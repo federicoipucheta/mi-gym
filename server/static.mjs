@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 const ARCHIVOS = new Set(['index.html', 'manifest.webmanifest', 'sw.js']);
-const CARPETAS = new Set(['js', 'css', 'fonts', 'icons', 'media']);
+const CARPETAS = new Set(['js', 'css', 'fonts', 'icons', 'media', 'vendor']);
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -20,6 +20,7 @@ const MIME = {
   '.png': 'image/png',
   '.gif': 'image/gif',
   '.webp': 'image/webp',
+  '.bin': 'application/octet-stream',
   '.woff2': 'font/woff2',
   '.ico': 'image/x-icon',
 };

@@ -22,7 +22,7 @@ import {
 } from './store.js';
 import { createApi, createSync } from './sync.js';
 import { GROUPS, BASE_EXERCISES, hasFigure, figureSVG } from './library.js';
-import { mediaFor, MEDIA_CREDIT } from './media.js';
+import { mediaFor, MEDIA_CREDIT, PLAYER_BASE } from './media.js';
 
 /* ---------- Constantes ---------- */
 
@@ -71,6 +71,8 @@ const ICONS = {
   edit: '<path d="M4 20h4L19 9l-4-4L4 16v4z"/>',
   arrowUp: '<path d="M12 19V5M5 12l7-7 7 7"/>',
   play: '<path d="M8 5.5v13l10.5-6.5z"/>',
+  pause: '<path d="M8 5v14M16 5v14"/>',
+  rotate: '<path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/>',
   expand: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
 };
 
@@ -114,8 +116,7 @@ const ui = {
   loginBusy: false,
   showPass: false,
   logoutBusy: false,
-  animShow: null,               // id del ejercicio cuya animación se pidió ver con "reducir movimiento"
-  animFull: null,               // id del ejercicio con la animación en pantalla completa
+  animFull: null,               // id del ejercicio con el maniquí en pantalla completa
 };
 
 /* ---------- Perfil y respaldo (sync.js) ---------- */
@@ -133,10 +134,22 @@ const sync = createSync({
   onUnauthorized: () => showLogin('expired'),
 });
 
-// "Reducir movimiento" del teléfono: las animaciones no arrancan solas.
-const reduceMotionQuery = typeof window.matchMedia === 'function'
-  ? window.matchMedia('(prefers-reduced-motion: reduce)')
-  : null;
+// Maniquí 3D de Técnica (Open Exercises 3D). Hay un solo reproductor vivo a la vez: se crea al
+// abrir Técnica de un ejercicio con maniquí y se destruye al salir (ver sync3d).
+const stage3d = {
+  holder: null,                 // nodo del escenario donde vive el canvas (no lo toca el redibujo)
+  canvas: null,
+  player: null,
+  id: null,                     // ejercicio que muestra
+  token: 0,                     // cambia en cada arranque o cierre: descarta cargas viejas
+  status: 'idle',               // 'loading' | 'ready' | 'error'
+  playing: true,
+  slow: false,
+  focus: null,                  // músculo resaltado (slug del catálogo)
+};
+let stageHintSeen = false;      // "Arrastrá para girar" se oculta al primer toque
+let playerModule = null;        // promesa del import() de player.js (1,3 MB): solo una vez
+let playerFails = 0;            // el navegador recuerda un import() fallido: al reintentar se cambia la dirección
 
 let timer = null;               // { endAt, total, exId }
 let timerInterval = 0;
@@ -259,42 +272,29 @@ function canUsePhotos() {
   try { return !!photosAvailable(); } catch { return false; }
 }
 
-/** La animación del ejercicio (ver media.js), o null. Los ejercicios propios no tienen. */
+/** El maniquí 3D del ejercicio (ver media.js), o null. Los ejercicios propios no tienen. */
 function mediaOf(ex) {
   if (!ex || ex.custom) return null;
   let m = null;
   try { m = mediaFor(ex.id); } catch { return null; }
-  return m && typeof m.gif === 'string' && m.gif ? m : null;
+  return m && typeof m.model === 'string' && m.model && typeof m.thumb === 'string' && m.thumb ? m : null;
 }
 
-function reducedMotion() {
-  return !!(reduceMotionQuery && reduceMotionQuery.matches);
-}
-
-/** Si la animación se ve sola: siempre, salvo con "reducir movimiento" hasta que se pida. */
-function animPlays(id) {
-  return !reducedMotion() || ui.animShow === id;
+function prefersReducedMotion() {
+  try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; }
 }
 
 /**
- * Miniatura de 76 px para las listas. Con animación: recuadro blanco con el GIF (o un ícono quieto
- * si está activado "reducir movimiento"). Sin animación: un recuadro gris del mismo tamaño, para
- * que la lista no quede desalineada. La marca (1, 2, A1…) va encima.
+ * Miniatura de 76 px para las listas: la imagen quieta del maniquí (fondo transparente) sobre
+ * fondo oscuro. Sin maniquí: un recuadro gris del mismo tamaño, para que la lista no quede
+ * desalineada. La marca (1, 2, A1…) va encima.
  */
 function thumbHTML(ex, tag = '') {
   const m = mediaOf(ex);
-  let inner;
-  let cls = 'thumb';
-  if (!m) {
-    cls += ' thumb-none';
-    inner = icon('dumbbell', 26, 2);
-  } else if (reducedMotion()) {
-    cls += ' thumb-still';
-    inner = icon('play', 24, 2);
-  } else {
-    inner = `<img src="${esc(m.gif)}" alt="" width="76" height="76" loading="lazy" decoding="async">`;
-  }
-  return `<span class="${cls}">${inner}${tag}</span>`;
+  const inner = m
+    ? `<img src="${esc(m.thumb)}" alt="" width="76" height="76" loading="lazy" decoding="async">`
+    : icon('dumbbell', 26, 2);
+  return `<span class="thumb${m ? '' : ' thumb-none'}">${inner}${tag}</span>`;
 }
 
 /* ---------- Rutas ---------- */
@@ -328,7 +328,6 @@ function onHashChange(initial = false) {
       ui.histSel = null;
       ui.noteEdit = null;
       ui.noteNext = true;
-      ui.animShow = null;
     }
   } else {
     ui.canPop = false;
@@ -410,7 +409,8 @@ function morphChildren(from, to) {
     }
     const nextA = a.nextSibling;
     if (sameNode(a, b)) {
-      if (a.nodeType === 1) morphElement(a, b);
+      // data-keep: lo maneja el código a mano (el canvas del maniquí); el redibujo no lo toca.
+      if (a.nodeType === 1 && !a.hasAttribute('data-keep')) morphElement(a, b);
       else if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue;
     } else {
       from.replaceChild(b, a);
@@ -465,6 +465,10 @@ function render() {
   }
   let r = ui.route;
   if (r.name === 'ej' && !state.exercises[r.id]) r = { name: 'hoy' };
+  if (ui.animFull && (r.name !== 'ej' || r.id !== ui.animFull || r.tab !== 'tecnica' || !mediaOf(state.exercises[r.id])
+    || stage3d.id !== r.id || stage3d.status !== 'ready')) {
+    ui.animFull = null;
+  }
   let screen;
   switch (r.name) {
     case 'ej': screen = viewExercise(r); break;
@@ -473,14 +477,12 @@ function render() {
     case 'ajustes': screen = viewAjustes(); break;
     default: screen = viewHoy();
   }
-  if (ui.animFull && (r.name !== 'ej' || r.id !== ui.animFull || r.tab !== 'tecnica' || !mediaOf(state.exercises[r.id]))) {
-    ui.animFull = null;
-  }
   const html = screen
     + `<div class="rest-slot"${ui.animFull ? ' inert' : ''}>${restBarHTML(r.name === 'ej')}</div>`
     + (r.name === 'ej' ? '' : navHTML(r.name))
     + (ui.animFull ? animFullHTML(state.exercises[ui.animFull]) : '');
   patch(html);
+  sync3d();
 }
 
 /* ---------- Piezas comunes ---------- */
@@ -604,7 +606,7 @@ function viewHoy() {
     let complete = 0;
     let notes = 0;
     const labels = planLabels(state, wd);
-    // Si algún ejercicio del día tiene animación, todos llevan miniatura (gris si no tienen).
+    // Si algún ejercicio del día tiene maniquí, todos llevan miniatura (gris si no tienen).
     const thumbs = ids.some((id) => mediaOf(state.exercises[id]));
     const cards = ids.map((id) => {
       const card = hoyCard(id, date, plan, editing, wd, labels[id], thumbs);
@@ -1038,13 +1040,14 @@ function setRow(ex, s, i, prev) {
 
 function viewTecnica(ex) {
   const m = mediaOf(ex);
-  // Con animación no se muestran figuras ni fotos (las fotos guardadas no se borran).
+  // Con maniquí no se muestran figuras ni fotos (las fotos guardadas no se borran).
   if (m) {
     return `
-      ${animBlock(ex, m)}
-      ${musclesCard(m)}
+      ${stageBlock(ex, m)}
+      ${musclesCard(ex, m)}
       ${cueSection(ex, 'cues', true)}
-      ${cueSection(ex, 'errors', true)}`;
+      ${cueSection(ex, 'errors', true)}
+      <p class="foot">${esc(MEDIA_CREDIT)}</p>`;
   }
   const canPhoto = canUsePhotos();
   const custom = ex.custom ? customSection(ex) : '';
@@ -1108,61 +1111,213 @@ function safeFigure(key, kind, label) {
   try { return figureSVG(key, kind, label) || ''; } catch { return ''; }
 }
 
-function animBlock(ex, m) {
-  const plays = animPlays(ex.id);
+/** Estado del maniquí para dibujar la pantalla de este ejercicio (antes de arrancar: cargando). */
+function stageView(ex) {
+  const live = stage3d.id === ex.id ? stage3d : null;
+  const status = live ? live.status : 'loading';
+  return {
+    status,
+    ready: status === 'ready',
+    playing: live && status === 'ready' ? live.playing : !prefersReducedMotion(),
+    slow: live ? live.slow : false,
+    focus: live ? live.focus : null,
+  };
+}
+
+/**
+ * Escenario del maniquí. El canvas lo pone sync3d dentro de .stage-gl (data-keep: el redibujo no
+ * lo toca, así no se pierde el reproductor). .stage-gl tiene que ser el primer hijo del escenario.
+ */
+function stageBlock(ex, m) {
+  const v = stageView(ex);
   const name = esc(ex.name);
-  const frame = plays
-    ? `
-      <div class="anim-frame" data-key="anim-live">
-        <img src="${esc(m.gif)}" alt="Animación en bucle de ${name}" width="180" height="180" decoding="async">
-        <span class="anim-chip">${icon('play', 12, 2.4)}<span>En bucle</span></span>
-        <button type="button" class="anim-full-btn" id="anim-open" data-action="anim-full" data-focus="anim"
-          aria-label="Ver la animación en pantalla completa">${icon('expand', 20, 2)}</button>
-      </div>`
-    : `
-      <div class="anim-frame anim-still" data-key="anim-still">
-        <span class="anim-still-icon">${icon('play', 40, 1.8)}</span>
-        <button type="button" class="btn anim-play" data-action="anim-show" data-focus="anim">Ver animación</button>
-        <p class="anim-still-note">Tenés activado reducir movimiento, por eso no arranca sola.</p>
-      </div>`;
+  let layer = '';
+  if (v.status === 'loading') {
+    layer = '<p class="stage-msg" role="status">Cargando el maniquí…</p>';
+  } else if (v.status === 'error') {
+    layer = `
+      <img class="stage-still" src="${esc(m.thumb)}" alt="${name}, imagen quieta" decoding="async">
+      <p class="stage-msg stage-msg-error" role="status">Este teléfono no puede mostrar el maniquí 3D</p>`;
+  } else {
+    layer = (stageHintSeen ? '' : `<span class="stage-hint">${icon('rotate', 14, 2.2)}<span>Arrastrá para girar</span></span>`)
+      + `<button type="button" class="anim-full-btn" id="anim-open" data-action="anim-full" data-focus="anim"
+          aria-label="Ver el maniquí en pantalla completa">${icon('expand', 20, 2)}</button>`;
+  }
+  const controls = v.status === 'error' ? '' : `
+    <div class="stage-controls" role="group" aria-label="Controles del maniquí">
+      ${playButtons(v)}
+      <span class="stage-sep" aria-hidden="true"></span>
+      <button type="button" class="stage-btn" data-action="p3d-look" data-deg="0"${v.ready ? '' : ' disabled'}>Frente</button>
+      <button type="button" class="stage-btn" data-action="p3d-look" data-deg="90"${v.ready ? '' : ' disabled'}>Costado</button>
+      <button type="button" class="stage-btn" data-action="p3d-look" data-deg="180"${v.ready ? '' : ' disabled'}>Atrás</button>
+    </div>`;
   return `
-    <section class="anim" aria-label="Animación de ${name}">
-      ${frame}
-      <p class="anim-credit">En rojo, los músculos que trabajan · ${esc(MEDIA_CREDIT)}</p>
-      ${m.approx ? '<p class="anim-credit">Animación aproximada: no está este ejercicio exacto</p>' : ''}
+    <section class="anim" aria-label="Maniquí 3D de ${name}">
+      <div class="stage" data-key="stage/${esc(ex.id)}">
+        <div class="stage-gl" data-keep data-key="gl/${esc(ex.id)}"></div>
+        ${layer}
+      </div>
+      ${controls}
+      ${m.approx ? '<p class="anim-credit">Maniquí aproximado: no está este ejercicio exacto</p>' : ''}
     </section>`;
 }
 
-function musclesCard(m) {
-  const primary = Array.isArray(m.primary) ? m.primary.filter(Boolean) : [];
-  const secondary = Array.isArray(m.secondary) ? m.secondary.filter(Boolean) : [];
+/** Pausa/Reproducir y Cámara lenta: debajo del escenario y en la pantalla completa. */
+function playButtons(v, where = 'stage') {
+  const off = v.ready ? '' : ' disabled';
+  return `
+      <button type="button" class="stage-btn" data-action="p3d-play" data-focus="p3d-play-${where}"${off}>${icon(v.playing ? 'pause' : 'play', 16, 2.4)}<span>${v.playing ? 'Pausa' : 'Reproducir'}</span></button>
+      <button type="button" class="stage-btn" data-action="p3d-slow" data-focus="p3d-slow-${where}" aria-pressed="${v.slow}"${off}>Cámara lenta</button>`;
+}
+
+function musclesCard(ex, m) {
+  const v = stageView(ex);
+  const names = (list) => (Array.isArray(list) ? list.filter(Boolean) : []);
+  const primary = names(m.primary);
+  const secondary = names(m.secondary);
   if (!primary.length && !secondary.length) return '';
+  // Los nombres y los slugs van en el mismo orden; si no coinciden, los chips quedan quietos.
+  const slugsOf = (list, len) => (Array.isArray(list) && list.length === len ? list : null);
+  const slugs = {
+    main: slugsOf(m.muscles && m.muscles.primary, primary.length),
+    sec: slugsOf(m.muscles && m.muscles.secondary, secondary.length),
+  };
+  const touchable = v.status !== 'error' && (!!slugs.main || !!slugs.sec);
   const group = (key, label, list, cls) => list.length ? `
     <div class="muscle-group">
       <p class="muscle-label" id="ml-${key}">${label}</p>
-      <ul class="muscle-list" aria-labelledby="ml-${key}">${list.map((x) => `<li class="muscle ${cls}">${esc(x)}</li>`).join('')}</ul>
+      <ul class="muscle-list" aria-labelledby="ml-${key}">${list.map((x, i) => {
+        const slug = touchable && slugs[key] ? slugs[key][i] : null;
+        return slug
+          ? `<li><button type="button" class="muscle ${cls}" data-action="p3d-muscle" data-slug="${esc(slug)}" data-focus="mus-${esc(slug)}" aria-pressed="${v.focus === slug}">${esc(x)}</button></li>`
+          : `<li class="muscle ${cls}">${esc(x)}</li>`;
+      }).join('')}</ul>
     </div>` : '';
   return `
     <section class="card muscles" aria-labelledby="h-muscles">
       <h2 class="card-title-lg" id="h-muscles">Músculos que trabaja</h2>
       ${group('main', primary.length > 1 ? 'Principales' : 'Principal', primary, 'muscle-main')}
       ${group('sec', secondary.length > 1 ? 'Secundarios' : 'Secundario', secondary, 'muscle-sec')}
+      ${touchable ? '<p class="hint">Tocá un músculo para verlo resaltado. Tocalo otra vez para volver.</p>' : ''}
     </section>`;
 }
 
-/** Pantalla completa de la animación: se cierra tocando, con Escape o con Atrás. */
+/**
+ * Pantalla completa: el mismo canvas pasa a .anim-overlay-stage (data-keep). Se cierra tocando
+ * fuera del maniquí, con Escape o con Atrás; arrastrar sobre el maniquí lo gira y no la cierra.
+ */
 function animFullHTML(ex) {
-  const m = mediaOf(ex);
-  if (!m) return '';
+  if (!mediaOf(ex)) return '';
   const name = esc(ex.name);
   return `
-    <div class="anim-overlay" role="dialog" aria-modal="true" aria-label="Animación de ${name} en pantalla completa" data-action="anim-close" data-key="anim-overlay">
-      <div class="anim-overlay-frame">
-        <img src="${esc(m.gif)}" alt="Animación en bucle de ${name}" width="180" height="180" decoding="async">
-      </div>
-      <p class="anim-overlay-hint">Tocá en cualquier lado para cerrar</p>
+    <div class="anim-overlay" role="dialog" aria-modal="true" aria-label="Maniquí 3D de ${name} en pantalla completa" data-action="anim-close" data-key="anim-overlay">
+      <div class="anim-overlay-stage" data-keep data-key="full3d"></div>
+      <div class="anim-overlay-controls">${playButtons(stageView(ex), 'full')}</div>
+      <p class="anim-overlay-hint">Arrastrá para girar · Tocá afuera para cerrar</p>
       <button type="button" class="anim-close" id="anim-close" data-action="anim-close" aria-label="Cerrar la pantalla completa">${icon('x', 22, 2.4)}</button>
     </div>`;
+}
+
+/* ----- Reproductor 3D ----- */
+
+function loadPlayerModule() {
+  if (!playerModule) {
+    const url = new URL(PLAYER_BASE + 'player.js' + (playerFails ? `?reintento=${playerFails}` : ''), document.baseURI).href;
+    playerModule = import(url).catch((err) => {
+      playerModule = null;       // sin conexión: se vuelve a intentar la próxima vez que se abra Técnica
+      playerFails += 1;
+      throw err;
+    });
+  }
+  return playerModule;
+}
+
+let webgl2 = null;
+function hasWebGL2() {
+  if (webgl2 === null) {
+    try {
+      const gl = document.createElement('canvas').getContext('webgl2');
+      webgl2 = !!gl;
+      const lose = gl && gl.getExtension('WEBGL_lose_context');
+      if (lose) lose.loseContext();   // la prueba no ocupa un contexto
+    } catch {
+      webgl2 = false;
+    }
+  }
+  return webgl2;
+}
+
+/** Después de cada dibujo: arranca, mueve o destruye el reproductor según lo que hay en pantalla. */
+function sync3d() {
+  const holder = app.querySelector('.stage-gl');
+  if (stage3d.holder && stage3d.holder !== holder) stop3d();
+  if (!holder) return;
+  if (!stage3d.holder) {
+    const { ex } = cur();
+    const m = mediaOf(ex);
+    if (m) start3d(holder, ex, m);
+    return;
+  }
+  const c = stage3d.canvas;
+  if (!c) return;
+  const slot = ui.animFull ? app.querySelector('.anim-overlay-stage') : null;
+  const target = slot || holder;
+  if (c.parentNode !== target) target.appendChild(c);
+}
+
+async function start3d(holder, ex, m) {
+  const token = ++stage3d.token;
+  const canvas = document.createElement('canvas');
+  canvas.className = 'stage-canvas';
+  canvas.setAttribute('role', 'img');
+  canvas.setAttribute('aria-label', `Maniquí 3D haciendo ${ex.name}. Arrastrá para girarlo.`);
+  canvas.addEventListener('pointerdown', () => {
+    if (stageHintSeen) return;
+    stageHintSeen = true;
+    render();
+  });
+  holder.appendChild(canvas);
+  Object.assign(stage3d, {
+    holder, canvas, player: null, id: ex.id, status: 'loading', playing: true, slow: false, focus: null,
+  });
+  try {
+    await null;                  // el resto, fuera del dibujo que llamó a sync3d
+    // Sin WebGL 2 ni se baja player.js (y three.js no llena la consola de errores).
+    if (!hasWebGL2()) throw new Error('Este navegador no tiene WebGL 2');
+    const mod = await loadPlayerModule();
+    if (token !== stage3d.token) return;
+    const exercise = mod.byId(m.model);
+    if (!exercise) throw new Error(`No está el modelo ${m.model}`);
+    const player = await mod.createPlayer(canvas, exercise, { base: new URL(PLAYER_BASE, document.baseURI).href });
+    if (token !== stage3d.token) {
+      player.destroy();
+      return;
+    }
+    stage3d.player = player;
+    stage3d.status = 'ready';
+    stage3d.playing = !!player.playing;  // con "reducir movimiento" arranca en pausa
+    if (stage3d.slow) player.speed = 0.4;
+    if (stage3d.focus) player.focus(stage3d.focus);
+  } catch (err) {
+    if (token !== stage3d.token) return;
+    console.warn('Maniquí 3D:', err);
+    stage3d.status = 'error';
+    stage3d.focus = null;
+    canvas.remove();
+    stage3d.canvas = null;
+  }
+  render();
+}
+
+function stop3d() {
+  stage3d.token += 1;
+  if (stage3d.player) {
+    try { stage3d.player.destroy(); } catch (err) { console.error(err); }
+  }
+  if (stage3d.canvas) stage3d.canvas.remove();
+  Object.assign(stage3d, {
+    holder: null, canvas: null, player: null, id: null, status: 'idle', playing: true, slow: false, focus: null,
+  });
 }
 
 function cueSection(ex, kind, withMedia = false) {
@@ -2342,16 +2497,38 @@ const actions = {
     quiet(deletePhoto(old));
     commit();
   },
-  'anim-show'() {
+  'p3d-play'() {
+    const p = stage3d.player;
+    if (!p) return;
+    p.playing = !p.playing;
+    stage3d.playing = !!p.playing;
+    render();
+  },
+  'p3d-slow'() {
+    const p = stage3d.player;
+    if (!p) return;
+    stage3d.slow = !stage3d.slow;
+    p.speed = stage3d.slow ? 0.4 : 1;
+    render();
+  },
+  'p3d-look'(el) {
+    if (stage3d.player) stage3d.player.look(Number(el.dataset.deg), 6);
+  },
+  'p3d-muscle'(el) {
     const { id } = cur();
-    if (!id) return;
-    ui.animShow = id;
-    ui.focusAfter = 'anim-open';
+    if (!id || stage3d.id !== id) return;
+    const slug = el.dataset.slug;
+    stage3d.focus = stage3d.focus === slug ? null : slug;
+    // Antes de que cargue queda anotado y se aplica al arrancar (start3d).
+    if (stage3d.player) {
+      if (stage3d.focus) stage3d.player.focus(stage3d.focus);
+      else stage3d.player.focus();
+    }
     render();
   },
   'anim-full'() {
     const { id, ex } = cur();
-    if (!id || !mediaOf(ex)) return;
+    if (!id || !mediaOf(ex) || stage3d.id !== id || stage3d.status !== 'ready') return;
     ui.animFull = id;
     ui.focusAfter = 'anim-close';
     // Una entrada en el historial, con la misma dirección, para que Atrás cierre la capa.
@@ -2359,7 +2536,11 @@ const actions = {
     try { window.history.pushState({ animFull: id }, ''); } catch { /* sin historial: se cierra igual */ }
     render();
   },
-  'anim-close'() { closeAnimFull(); },
+  'anim-close'(el, e) {
+    // Tocar o arrastrar sobre el maniquí no cierra (arrastrar lo gira).
+    if (el.classList.contains('anim-overlay') && e && e.target.closest && e.target.closest('.anim-overlay-stage')) return;
+    closeAnimFull();
+  },
   'list-edit'(el) {
     ui.listEdit = el.dataset.list;
     ui.focusAfter = `ta-${el.dataset.list}`;
@@ -2602,7 +2783,7 @@ function bindEvents() {
 
   window.addEventListener('hashchange', () => onHashChange(false));
 
-  // Atrás del teléfono con la animación en pantalla completa: se cierra la capa.
+  // Atrás del teléfono con el maniquí en pantalla completa: se cierra la capa.
   window.addEventListener('popstate', (e) => {
     if (ui.animFull && !(e.state && e.state.animFull === ui.animFull)) hideAnimFull();
   });
@@ -2613,18 +2794,17 @@ function bindEvents() {
       e.preventDefault();
       closeAnimFull();
     } else if (e.key === 'Tab') {
-      // El único control de la capa es Cerrar: el foco no sale de ahí.
+      // El foco no sale de la capa: va y viene entre sus botones.
+      const overlay = app.querySelector('.anim-overlay');
+      if (!overlay) return;
+      const items = [...overlay.querySelectorAll('button:not(:disabled)')];
+      if (!items.length) return;
       e.preventDefault();
-      const close = document.getElementById('anim-close');
-      if (close) close.focus();
+      const k = items.indexOf(document.activeElement);
+      const next = k < 0 ? 0 : (k + (e.shiftKey ? -1 : 1) + items.length) % items.length;
+      items[next].focus();
     }
   });
-
-  if (reduceMotionQuery) {
-    const onMotion = () => render();
-    if (reduceMotionQuery.addEventListener) reduceMotionQuery.addEventListener('change', onMotion);
-    else if (reduceMotionQuery.addListener) reduceMotionQuery.addListener(onMotion);
-  }
 
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') {

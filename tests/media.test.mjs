@@ -2,59 +2,75 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { MEDIA, mediaFor, MEDIA_CREDIT } from '../js/media.js';
+import { MEDIA, mediaFor, PLAYER_BASE, MEDIA_CREDIT } from '../js/media.js';
 import { BASE_EXERCISES } from '../js/library.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
-// Músculos permitidos: los valores del diccionario de tools/fetch-media.mjs.
-const ALLOWED = new Set([
-  'Glúteos', 'Cuádriceps', 'Isquiotibiales', 'Gemelos', 'Sóleo', 'Core', 'Pecho', 'Pecho alto',
-  'Tríceps', 'Hombros', 'Hombro anterior', 'Hombro posterior', 'Dorsales', 'Romboides', 'Bíceps',
-  'Braquial', 'Antebrazos', 'Trapecio', 'Espalda alta', 'Espalda', 'Lumbares', 'Abdomen', 'Oblicuos',
-  'Abductores', 'Aductores', 'Serrato', 'Flexores de cadera', 'Manguito rotador', 'Muñecas', 'Tobillos',
-  'Pies', 'Manos', 'Cuello', 'Ingle', 'Tibiales', 'Esternocleidomastoideo',
-]);
-
+// Los 20 músculos del catálogo de Open Exercises 3D: slug -> español (PLAN.md 14.1).
+const DICT = {
+  quads: 'Cuádriceps', glutes: 'Glúteos', hamstrings: 'Isquiotibiales', adductors: 'Aductores',
+  abductors: 'Abductores', calves: 'Gemelos', shins: 'Tibiales', 'lower-back': 'Lumbares',
+  abs: 'Abdomen', obliques: 'Oblicuos', chest: 'Pecho', 'front-delts': 'Hombro frontal',
+  'side-delts': 'Hombro lateral', 'rear-delts': 'Hombro posterior', triceps: 'Tríceps',
+  biceps: 'Bíceps', forearms: 'Antebrazos', lats: 'Dorsales', 'upper-back': 'Espalda alta',
+  traps: 'Trapecio',
+};
+const ALLOWED = new Set(Object.values(DICT));
+const catalog = new Map(
+  JSON.parse(readFileSync(new URL('../tools/oe3d-catalog.json', import.meta.url), 'utf8')).map((e) => [e.id, e]),
+);
 const BASE_IDS = new Set(BASE_EXERCISES.map((e) => e.id));
 
-test('cada animación corresponde a un ejercicio base', () => {
-  for (const id of Object.keys(MEDIA)) assert.ok(BASE_IDS.has(id), `${id} no está en BASE_EXERCISES`);
+test('hay una entrada por cada ejercicio base, en el mismo orden', () => {
+  // Salvo los que quedaron sin técnica a propósito.
+  const SIN_MODELO = ['horcajadas-step', 'conos-laterales', 'vitalizacion'];
+  assert.deepEqual(Object.keys(MEDIA), BASE_EXERCISES.map((e) => e.id).filter((id) => !SIN_MODELO.includes(id)));
 });
 
-test('cada animación apunta a un GIF que existe', () => {
-  for (const [id, m] of Object.entries(MEDIA)) {
-    assert.equal(m.gif, `media/ejercicios/${id}.gif`, id);
-    const file = ROOT + m.gif;
-    assert.ok(existsSync(file), `falta ${m.gif}`);
-    const head = readFileSync(file).subarray(0, 6).toString('latin1');
-    assert.ok(head === 'GIF89a' || head === 'GIF87a', `${m.gif} no es un GIF`);
-  }
-});
+for (const [id, m] of Object.entries(MEDIA)) {
+  test(`media de ${id}`, () => {
+    assert.ok(BASE_IDS.has(id), 'el id no está en BASE_EXERCISES');
 
-test('músculos en español, sin repetidos y con principal', () => {
-  for (const [id, m] of Object.entries(MEDIA)) {
-    assert.ok(Array.isArray(m.primary) && m.primary.length > 0, `${id}: sin músculo principal`);
-    assert.ok(Array.isArray(m.secondary), `${id}: secondary no es lista`);
+    assert.ok(existsSync(new URL(`../${m.thumb}`, import.meta.url)), `falta ${m.thumb}`);
+    const head = readFileSync(new URL(`../${m.thumb}`, import.meta.url)).subarray(0, 12);
+    assert.equal(head.toString('latin1', 0, 4), 'RIFF');
+    assert.equal(head.toString('latin1', 8, 12), 'WEBP');
+
+    const cat = catalog.get(m.model);
+    assert.ok(cat, `el modelo ${m.model} no está en el catálogo`);
+
+    assert.ok(m.primary.length > 0, 'primary vacío');
     const all = [...m.primary, ...m.secondary];
-    for (const mu of all) assert.ok(ALLOWED.has(mu), `${id}: músculo no permitido "${mu}"`);
-    assert.equal(new Set(all).size, all.length, `${id}: músculos repetidos`);
-  }
-});
+    for (const name of all) assert.ok(ALLOWED.has(name), `músculo fuera del conjunto: ${name}`);
+    assert.equal(new Set(all).size, all.length, 'músculos repetidos');
 
-test('origen y aproximación bien formados', () => {
-  for (const [id, m] of Object.entries(MEDIA)) {
-    assert.equal(typeof m.approx, 'boolean', id);
-    assert.equal(typeof m.source?.id, 'string', id);
-    assert.equal(typeof m.source?.name, 'string', id);
-  }
-});
+    const slugs = [...m.muscles.primary, ...m.muscles.secondary];
+    for (const s of slugs) assert.ok(Object.hasOwn(DICT, s), `slug desconocido: ${s}`);
+    assert.equal(m.muscles.primary.length, m.primary.length);
+    assert.equal(m.muscles.secondary.length, m.secondary.length);
+    assert.deepEqual(m.muscles.primary.map((s) => DICT[s]), m.primary);
+    assert.deepEqual(m.muscles.secondary.map((s) => DICT[s]), m.secondary);
+
+    assert.equal(typeof m.approx, 'boolean');
+  });
+}
 
 test('mediaFor devuelve la entrada o null', () => {
-  const [first] = Object.keys(MEDIA);
-  assert.equal(mediaFor(first), MEDIA[first]);
+  assert.equal(mediaFor('sentadilla'), MEDIA.sentadilla);
+  assert.equal(mediaFor(null), null);
+  assert.equal(mediaFor(undefined), null);
   assert.equal(mediaFor('no-existe'), null);
   assert.equal(mediaFor('toString'), null);
-  assert.equal(mediaFor(undefined), null);
-  assert.equal(MEDIA_CREDIT, 'Animaciones: ExerciseDB');
+  assert.equal(mediaFor('__proto__'), null);
+});
+
+test('PLAYER_BASE apunta a una carpeta con el reproductor y sus datos', () => {
+  for (const f of ['player.js', 'body.bin', 'parts.bin']) {
+    assert.ok(existsSync(new URL(`../${PLAYER_BASE}${f}`, import.meta.url)), `falta ${PLAYER_BASE}${f}`);
+  }
+});
+
+test('hay crédito del maniquí', () => {
+  assert.match(MEDIA_CREDIT, /Open Exercises 3D/);
 });

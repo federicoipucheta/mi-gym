@@ -10,6 +10,7 @@
 !fonts
 !icons
 !media
+!vendor
 
 # Dentro de lo permitido, nunca entra esto
 **/*.test.mjs

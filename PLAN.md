@@ -628,3 +628,94 @@ revisión, y el dueño sigue `deploy/COOLIFY.md`.
 - Modo avión: registra series, vuelve la conexión y se suben solas.
 - `euge` entra y ve su perfil vacío, sin nada de `fede`.
 - Después de redesplegar en Coolify los datos siguen ahí, y existe la copia del día en `/data/copias/`.
+
+## 14. Maniquí 3D en lugar de los GIF (v4)
+
+Decidido por el dueño el 2026-12-27, después de ver la prueba publicada en `prueba-3d/`:
+el maniquí 3D de **Open Exercises 3D** (https://github.com/azaroual/open-exercises-3d, licencia MIT,
+1500 ejercicios, three.js) reemplaza a las animaciones de ExerciseDB de la sección 12.
+Se dibuja en vivo: nítido a cualquier tamaño, se gira con el dedo, pausa, cámara lenta y vistas,
+y resalta el músculo que se toca. Tiene todos los ejercicios de la rutina, sin aproximados.
+
+### 14.1 Archivos
+
+| Archivo | Qué es |
+|---|---|
+| `vendor/open-exercises-3d/` | `player.js`, `body.bin`, `parts.bin`, `LICENSE`, `THIRD_PARTY.md`, fijados al commit `cedaeb8` (se mueven desde `prueba-3d/vendor/`). `catalog.json` no se sirve: solo lo usa la herramienta |
+| `media/miniaturas/<id>.webp` | Miniatura de cada ejercicio base (`dist/thumbs/<modelo>.webp` del proyecto, 320 px, fondo transparente) |
+| `js/media.js` | Generado. Reemplaza al de la sección 12 |
+| `tools/build-media.mjs`, `tools/model-map.json`, `tools/oe3d-catalog.json` | Mapa `id` → modelo, el catálogo copiado y el script que baja las miniaturas y genera `js/media.js` |
+| `tests/media.test.mjs` | Se reescribe para el nuevo formato |
+
+Se borran: `media/ejercicios/` (los 53 GIF), `tools/fetch-media.mjs`, `tools/media-map.json`,
+`tools/exercisedb-cache.json` y, al final, `prueba-3d/`.
+
+```js
+// js/media.js (generado)
+export const MEDIA = {
+  sentadilla: {
+    model: 'barbell-squat',                      // id en Open Exercises 3D (byId del player)
+    thumb: 'media/miniaturas/sentadilla.webp',
+    primary: ['Cuádriceps', 'Glúteos'],          // de su catálogo, en español
+    secondary: ['Aductores', 'Isquiotibiales', 'Lumbares'],
+    muscles: { primary: ['quads', 'glutes'], secondary: ['adductors', 'hamstrings', 'lower-back'] }, // slugs para player.focus()
+    approx: false,
+  },
+};
+export function mediaFor(id) {}                 // la entrada, o null
+export const PLAYER_BASE = 'vendor/open-exercises-3d/';
+export const MEDIA_CREDIT = 'Maniquí 3D: Open Exercises 3D (licencia MIT)';
+```
+
+Diccionario de músculos (los 20 del catálogo): quads Cuádriceps · glutes Glúteos · hamstrings
+Isquiotibiales · adductors Aductores · abductors Abductores · calves Gemelos · shins Tibiales ·
+lower-back Lumbares · abs Abdomen · obliques Oblicuos · chest Pecho · front-delts Hombro frontal ·
+side-delts Hombro lateral · rear-delts Hombro posterior · triceps Tríceps · biceps Bíceps ·
+forearms Antebrazos · lats Dorsales · upper-back Espalda alta · traps Trapecio.
+
+### 14.2 Mapa de ejercicios (Agente Datos 3D)
+
+- Los 53 de `BASE_EXERCISES`. Elegir por nombre y equipo en el catálogo y **mirar la miniatura**
+  antes de confirmar (implemento, agarre, movimiento). Ya probados en la prueba: `sentadilla`
+  barbell-squat, `press-declinado-maquina` machine-decline-press, `jalon` cable-lat-pulldown,
+  `cruce-poleas-alto-bajo` cable-high-crossover, `hip-thrust` barbell-hip-thrust, `triceps-polea` rope-pushdown.
+- Alternativas en el nombre: la primera opción. Si algo no existe exacto: el más parecido con `approx: true`.
+- Tabla final para el dueño: ejercicio → modelo, aproximados.
+
+### 14.3 Pantallas (Agente Interfaz)
+
+- **Técnica**, como `prueba-3d/index.html` dentro del diseño actual: escenario oscuro 1:1.05 con el
+  maniquí, aviso "Arrastrá para girar", Pausa/Reproducir, Cámara lenta, Frente/Costado/Atrás,
+  pantalla completa (el mismo reproductor pasado a la capa, que se sigue cerrando con Escape,
+  tocando fuera o Atrás). Chips de músculos que al tocarse llaman a `player.focus(slug)`, y otra vez
+  para volver. Así sí / Así no sin cambios. Crédito al pie.
+- `player.js` (1,3 MB) se importa con `import()` recién al abrir Técnica; un solo reproductor a la
+  vez y `destroy()` al salir de la pantalla o cambiar de ejercicio, para no gastar memoria ni batería.
+- Sin WebGL 2 o si falla la carga: la miniatura quieta y "Este teléfono no puede mostrar el maniquí 3D".
+- Reducir movimiento: el reproductor ya arranca en pausa; el botón dice "Reproducir".
+- **Hoy** y **Biblioteca**: las miniaturas `thumb` reemplazan a los GIF, sobre el fondo oscuro de la
+  tarjeta (no el recuadro blanco). Mismo tamaño y comportamiento que hoy.
+- Ejercicios sin media (propios): igual que hoy.
+
+### 14.4 Sin conexión (Agente PWA)
+
+- Caché `mi-gym-3d-v1` (no se borra al subir `CACHE_VERSION`) con los archivos de `vendor/` y las
+  miniaturas (rutas leídas de `js/media.js` como en 12.4). Primero caché para `vendor/` y `media/`.
+- Al activar se borra `mi-gym-media-v1` (los GIF viejos).
+- `serve.mjs`: `.webp` → `image/webp`, `.bin` → `application/octet-stream`. Subir `CACHE_VERSION`.
+
+### 14.5 Reparto y modelos
+
+| Agente | Modelo | Archivos |
+|---|---|---|
+| Datos 3D | Sonnet | `vendor/`, `media/`, `js/media.js`, `tools/*`, `tests/media.test.mjs` |
+| Interfaz | Opus | `js/app.js`, `css/app.css` |
+| PWA | Haiku | `sw.js`, `serve.mjs` |
+
+Después, Integración y pruebas (Sonnet): tests, recorrido a 390×844, sin conexión, rendimiento al
+entrar y salir de Técnica varias veces, y borrar `prueba-3d/`. Publicar solo con confirmación del dueño.
+
+Estado (2026-12-27): construido y probado. `prueba-3d/` ya se borró. "Remo en máquina con apoyo de pecho"
+quedó como aproximado (`machine-row`: el catálogo no tiene el remo sentado con almohadilla de pecho).
+
+En la rama `perfiles` (2026-12-27): se juntó con `main`; `server/static.mjs` y `.dockerignore` permiten `vendor/` y `.bin`; los ejercicios propios de la rutina de Euge tienen su modelo en `tools/model-map.json`, salvo "Horcajadas al step", "Conos laterales" y "Vitalización", que siguen sin técnica.

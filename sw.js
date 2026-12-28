@@ -2,15 +2,16 @@
 // Estrategia: red primero con 3 s de espera; si falla o tarda, la caché.
 // Lo que llega bien de la red actualiza la caché.
 
-const CACHE_VERSION = 'v12';
+const CACHE_VERSION = 'v13';
 const CACHE = 'mi-gym-' + CACHE_VERSION;
-// Animaciones (GIF): caché aparte que NO se borra al subir CACHE_VERSION,
-// así una actualización de la app no vuelve a bajar unos 5 MB.
-const MEDIA_CACHE = 'mi-gym-media-v1';
+// Recursos pesados (maniquí 3D y miniaturas): caché aparte que NO se borra al subir
+// CACHE_VERSION, así una actualización de la app no vuelve a bajar los archivos del maniquí.
+const ASSETS_CACHE = 'mi-gym-3d-v1';
 const NETWORK_TIMEOUT_MS = 3000;
 
 // Rutas relativas a este archivo (sw.js está en la raíz del proyecto).
 const BASE = new URL('./', self.location).href;
+const VENDOR_PREFIX = new URL('vendor/', BASE).pathname;
 const MEDIA_PREFIX = new URL('media/', BASE).pathname;
 const SHELL_PATHS = [
   './',
@@ -42,6 +43,14 @@ function isApi(url) {
   return url.href.startsWith(API_URL) || url.pathname.startsWith('/api/') || url.pathname === '/api';
 }
 
+// Archivos fijos del maniquí 3D (vendor/open-exercises-3d/).
+const MANIQUI_PATHS = [
+  'vendor/open-exercises-3d/player.js',
+  'vendor/open-exercises-3d/body.bin',
+  'vendor/open-exercises-3d/parts.bin',
+];
+const MANIQUI_URLS = MANIQUI_PATHS.map((p) => new URL(p, BASE).href);
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     (async () => {
@@ -61,32 +70,32 @@ self.addEventListener('install', (event) => {
       await self.skipWaiting();
     })()
   );
-  // Los GIF se bajan en paralelo con la app, sin que skipWaiting espere por ellos.
-  // guardarGifs nunca rechaza, así que un fallo no rompe la instalación.
-  event.waitUntil(guardarGifs());
+  // El maniquí y las miniaturas se bajan en paralelo con la app, sin que skipWaiting espere por ellos.
+  // guardarRecursos3D nunca rechaza, así que un fallo no rompe la instalación.
+  event.waitUntil(guardarRecursos3D());
 });
 
 // Lee js/media.js como texto (el service worker es clásico, no puede importarlo)
-// y guarda en MEDIA_CACHE cada GIF que todavía no esté, uno por uno.
-async function guardarGifs() {
+// y guarda en ASSETS_CACHE el maniquí 3D y cada miniatura que todavía no esté, uno por uno.
+async function guardarRecursos3D() {
   try {
     const res = await fetch(new URL('js/media.js', BASE).href, { cache: 'reload' });
     if (!res.ok) return;
     const texto = await res.text();
-    const rutas = new Set(texto.match(/media\/ejercicios\/[^'"`\s)]+\.gif/g) || []);
-    const mediaCache = await caches.open(MEDIA_CACHE);
-    for (const ruta of rutas) {
-      const url = new URL(ruta, BASE).href;
+    const miniaturas = new Set(texto.match(/media\/miniaturas\/[^'"`\s)]+\.webp/g) || []);
+    const urls = [...MANIQUI_URLS, ...[...miniaturas].map((ruta) => new URL(ruta, BASE).href)];
+    const assetsCache = await caches.open(ASSETS_CACHE);
+    for (const url of urls) {
       try {
-        if (await mediaCache.match(url)) continue;
-        const gif = await fetch(url, { cache: 'reload' });
-        if (gif.ok) await mediaCache.put(url, gif);
+        if (await assetsCache.match(url)) continue;
+        const archivo = await fetch(url, { cache: 'reload' });
+        if (archivo.ok) await assetsCache.put(url, archivo);
       } catch (err) {
-        // Sin conexión o GIF ausente: se omite y se sigue con el próximo.
+        // Sin conexión o archivo ausente: se omite y se sigue con el próximo.
       }
     }
   } catch (err) {
-    // Sin conexión o lista ilegible: no hay GIF guardados, la app sigue igual.
+    // Sin conexión o lista ilegible: no hay recursos guardados, la app sigue igual.
   }
 }
 
@@ -94,11 +103,11 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
       const keys = await caches.keys();
-      // Se borran las cachés viejas de la app y las de animaciones de otra versión;
-      // se conserva MEDIA_CACHE vigente.
+      // Se borran las cachés viejas de la app y la de animaciones GIF de versiones anteriores
+      // (mi-gym-media-v1); se conserva ASSETS_CACHE vigente.
       await Promise.all(
         keys
-          .filter((k) => k !== CACHE && k !== MEDIA_CACHE)
+          .filter((k) => k !== CACHE && k !== ASSETS_CACHE)
           .map((k) => caches.delete(k))
       );
       await self.clients.claim();
@@ -116,18 +125,25 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(handleGet(event, req));
 });
 
-// Animaciones bajo media/: primero MEDIA_CACHE; si no están, red y se guardan.
-function esMedia(req) {
-  return new URL(req.url).pathname.startsWith(MEDIA_PREFIX);
+// Maniquí y miniaturas (bajo vendor/ y media/): primero ASSETS_CACHE; si no están, red y se guardan.
+function esAsset(req) {
+  const ruta = new URL(req.url).pathname;
+  return ruta.startsWith(VENDOR_PREFIX) || ruta.startsWith(MEDIA_PREFIX);
 }
 
-async function handleMedia(req) {
-  const mediaCache = await caches.open(MEDIA_CACHE);
-  const guardada = await mediaCache.match(req);
+async function handleAsset(req) {
+  const assetsCache = await caches.open(ASSETS_CACHE);
+  // ignoreSearch: 'player.js?reintento=N' (reintento de la interfaz) usa la copia de 'player.js'.
+  const guardada = await assetsCache.match(req, { ignoreSearch: true });
   if (guardada) return guardada;
   try {
     const res = await fetch(req);
-    if (res.ok) mediaCache.put(req, res.clone()).catch(() => {});
+    if (res.ok) {
+      // Se guarda con la URL sin query para no acumular copias.
+      const limpia = new URL(req.url);
+      limpia.search = '';
+      assetsCache.put(limpia.href, res.clone()).catch(() => {});
+    }
     return res;
   } catch (err) {
     return Response.error();
@@ -135,7 +151,7 @@ async function handleMedia(req) {
 }
 
 async function handleGet(event, req) {
-  if (esMedia(req)) return handleMedia(req);
+  if (esAsset(req)) return handleAsset(req);
 
   const cache = await caches.open(CACHE);
 
