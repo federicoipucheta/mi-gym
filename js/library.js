@@ -421,6 +421,67 @@ export const BASE_EXERCISES = [
     errors: ['Mover solo los brazos', 'Redondear la espalda', 'Hacerlo muy rápido'],
     figure: null,
   },
+  // Plan de fuerza de Euge (2026-12-27): 4 días, prioridad piernas y glúteos.
+  {
+    id: 'sentadilla-hack', name: 'Sentadilla hack', group: 'Piernas',
+    cues: ['Espalda y cadera apoyadas en el respaldo', 'Bajá hasta que la cadera quede por debajo de las rodillas', 'Empujá con todo el pie, rodillas en la línea de los pies'],
+    errors: ['Despegar la cadera del respaldo al bajar', 'Rodillas que se cierran hacia adentro', 'Bajar solo hasta la mitad'],
+    figure: null,
+  },
+  {
+    id: 'zancada-atras', name: 'Zancada hacia atrás', group: 'Piernas',
+    cues: ['Paso largo hacia atrás, torso firme', 'Bajá hasta que la rodilla de atrás casi toque el piso', 'Subí empujando con el talón de la pierna de adelante'],
+    errors: ['Paso corto: la rodilla de adelante pasa mucho la punta del pie', 'Rodilla de adelante que se cae hacia adentro', 'Empujar con la pierna de atrás'],
+    figure: null,
+  },
+  {
+    id: 'curl-femoral-sentado', name: 'Curl femoral sentado', group: 'Piernas',
+    cues: ['Rodilla alineada con el eje de la máquina', 'Torso inclinado hacia adelante para estirar más', 'Flexioná hasta el final y volvé lento'],
+    errors: ['Echarte hacia atrás para ayudarte', 'Soltar la carga de golpe al volver', 'Recorrido corto por exceso de peso'],
+    figure: null,
+  },
+  {
+    id: 'hiperextension', name: 'Hiperextensión a 45° para glúteo', group: 'Piernas',
+    cues: ['Pies girados hacia afuera, borde del apoyo debajo de la cadera', 'Espalda alta un poco redondeada durante todo el movimiento', 'Subí apretando la cola hasta alinear el cuerpo'],
+    errors: ['Arquear la zona lumbar arriba', 'Subir con la espalda en vez de con la cadera', 'Bajar de golpe'],
+    figure: null,
+  },
+  {
+    id: 'press-pecho-maquina', name: 'Press de pecho en máquina', group: 'Pecho',
+    cues: ['Omóplatos juntos y apoyados en el respaldo', 'Agarres a la altura del medio del pecho', 'Bajá hasta sentir el estiramiento en el pecho'],
+    errors: ['Hombros que se van hacia adelante', 'Despegar la espalda del respaldo', 'Trabar los codos de golpe'],
+    figure: null,
+  },
+  {
+    id: 'press-hombros-maquina', name: 'Press de hombros en máquina', group: 'Hombros',
+    cues: ['Espalda apoyada, abdomen firme', 'Agarres a la altura de los hombros al empezar', 'Empujá hacia arriba sin trabar los codos'],
+    errors: ['Arquear la zona lumbar', 'Encoger los hombros hacia las orejas', 'Bajar solo un poco'],
+    figure: null,
+  },
+  {
+    id: 'pec-deck-invertido', name: 'Pec deck invertido', group: 'Hombros',
+    cues: ['De frente al respaldo, pecho apoyado', 'Brazos casi rectos, abrí hasta la línea de los hombros', 'Volvé lento, sin que se choquen los pesos'],
+    errors: ['Juntar los omóplatos en vez de mover los brazos', 'Doblar los codos para tirar más', 'Hacerlo con impulso'],
+    figure: null,
+  },
+  {
+    id: 'curl-polea', name: 'Curl de bíceps en polea', group: 'Brazos',
+    cues: ['Codos quietos al costado del cuerpo', 'Subí hasta el final sin mover los hombros', 'Bajá lento hasta estirar del todo'],
+    errors: ['Mover los codos hacia adelante', 'Balancear el torso', 'Cortar el recorrido abajo'],
+    figure: null,
+  },
+  {
+    id: 'crunch-polea', name: 'Crunch en polea, de rodillas', group: 'Core',
+    cues: ['Soga a los costados de la cabeza', 'Enrollá la columna llevando las costillas hacia la pelvis', 'La cadera queda quieta'],
+    errors: ['Tirar con los brazos', 'Sentarte sobre los talones en vez de enrollar', 'Subir con impulso'],
+    figure: null,
+  },
+  {
+    id: 'lenador-polea', name: 'Leñador en polea', group: 'Core',
+    cues: ['Polea alta, de costado, brazos casi rectos', 'Bajá en diagonal cruzando el cuerpo', 'El giro sale del torso, no de los brazos'],
+    errors: ['Tirar solo con los brazos', 'Redondear la espalda', 'Hacerlo muy rápido'],
+    figure: null,
+  },
 ];
 
 // Geometría de las figuras, copiada del mockup (lienzo de 170 × 190).

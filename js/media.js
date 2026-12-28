@@ -374,6 +374,62 @@ export const MEDIA = {
     source: { id: '9pa4H5m', name: 'band horizontal pallof press' },
     approx: true,
   },
+  'sentadilla-hack': {
+    gif: 'media/ejercicios/sentadilla-hack.gif',
+    primary: ['Glúteos'],
+    secondary: ['Cuádriceps', 'Isquiotibiales', 'Gemelos'],
+    source: { id: 'Qa55kX1', name: 'sled hack squat' },
+    approx: false,
+  },
+  'zancada-atras': {
+    gif: 'media/ejercicios/zancada-atras.gif',
+    primary: ['Glúteos'],
+    secondary: ['Cuádriceps', 'Isquiotibiales', 'Gemelos'],
+    source: { id: '62Nw60O', name: 'barbell rear lunge' },
+    approx: true,
+  },
+  'curl-femoral-sentado': {
+    gif: 'media/ejercicios/curl-femoral-sentado.gif',
+    primary: ['Isquiotibiales'],
+    secondary: ['Gemelos'],
+    source: { id: 'Zg3XY7P', name: 'Machine Seated Leg Curl' },
+    approx: false,
+  },
+  'press-pecho-maquina': {
+    gif: 'media/ejercicios/press-pecho-maquina.gif',
+    primary: ['Pecho'],
+    secondary: ['Tríceps', 'Hombros'],
+    source: { id: 'DOoWcnA', name: 'Machine Chest Press' },
+    approx: false,
+  },
+  'press-hombros-maquina': {
+    gif: 'media/ejercicios/press-hombros-maquina.gif',
+    primary: ['Hombros'],
+    secondary: ['Tríceps', 'Pecho'],
+    source: { id: '67n3r98', name: 'Machine Shoulder Press' },
+    approx: false,
+  },
+  'pec-deck-invertido': {
+    gif: 'media/ejercicios/pec-deck-invertido.gif',
+    primary: ['Hombros'],
+    secondary: ['Trapecio', 'Romboides'],
+    source: { id: 'myfUsKf', name: 'Machine Seated Reverse Fly' },
+    approx: false,
+  },
+  'curl-polea': {
+    gif: 'media/ejercicios/curl-polea.gif',
+    primary: ['Bíceps'],
+    secondary: ['Antebrazos'],
+    source: { id: 'BCGQ6J5', name: 'Cable Close-Grip Curl' },
+    approx: false,
+  },
+  'crunch-polea': {
+    gif: 'media/ejercicios/crunch-polea.gif',
+    primary: ['Abdomen'],
+    secondary: ['Oblicuos'],
+    source: { id: 'WW95auq', name: 'cable kneeling crunch' },
+    approx: false,
+  },
 };
 
 // La animación de un ejercicio, o null (ejercicios propios o sin animación).

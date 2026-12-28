@@ -316,5 +316,53 @@
     "edbName": "band horizontal pallof press",
     "approx": true,
     "reason": "Solo existe con banda elástica; el movimiento es el mismo que en polea."
+  },
+  "sentadilla-hack": {
+    "edbId": "Qa55kX1",
+    "edbName": "sled hack squat",
+    "approx": false,
+    "reason": "Sentadilla hack en máquina (trineo)."
+  },
+  "zancada-atras": {
+    "edbId": "62Nw60O",
+    "edbName": "barbell rear lunge",
+    "approx": true,
+    "reason": "Zancada hacia atrás con barra libre; en el plan va en Smith, mismo movimiento."
+  },
+  "curl-femoral-sentado": {
+    "edbId": "Zg3XY7P",
+    "edbName": "Machine Seated Leg Curl",
+    "approx": false,
+    "reason": "Curl femoral sentado en máquina."
+  },
+  "press-pecho-maquina": {
+    "edbId": "DOoWcnA",
+    "edbName": "Machine Chest Press",
+    "approx": false,
+    "reason": "Press de pecho sentado en máquina."
+  },
+  "press-hombros-maquina": {
+    "edbId": "67n3r98",
+    "edbName": "Machine Shoulder Press",
+    "approx": false,
+    "reason": "Press de hombros sentado en máquina."
+  },
+  "pec-deck-invertido": {
+    "edbId": "myfUsKf",
+    "edbName": "Machine Seated Reverse Fly",
+    "approx": false,
+    "reason": "Aperturas posteriores en máquina, pecho contra el respaldo."
+  },
+  "curl-polea": {
+    "edbId": "BCGQ6J5",
+    "edbName": "Cable Close-Grip Curl",
+    "approx": false,
+    "reason": "Curl de bíceps de pie en polea baja."
+  },
+  "crunch-polea": {
+    "edbId": "WW95auq",
+    "edbName": "cable kneeling crunch",
+    "approx": false,
+    "reason": "Crunch de rodillas en polea alta con soga."
   }
 }

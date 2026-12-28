@@ -501,5 +501,84 @@
       "triceps",
       "upper back"
     ]
+  },
+  "Qa55kX1": {
+    "name": "sled hack squat",
+    "targetMuscles": [
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "quadriceps",
+      "hamstrings",
+      "calves"
+    ]
+  },
+  "62Nw60O": {
+    "name": "barbell rear lunge",
+    "targetMuscles": [
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "quadriceps",
+      "hamstrings",
+      "calves"
+    ]
+  },
+  "Zg3XY7P": {
+    "name": "Machine Seated Leg Curl",
+    "targetMuscles": [
+      "hamstrings"
+    ],
+    "secondaryMuscles": [
+      "calves"
+    ]
+  },
+  "DOoWcnA": {
+    "name": "Machine Chest Press",
+    "targetMuscles": [
+      "pectorals"
+    ],
+    "secondaryMuscles": [
+      "triceps",
+      "deltoids"
+    ]
+  },
+  "67n3r98": {
+    "name": "Machine Shoulder Press",
+    "targetMuscles": [
+      "deltoids"
+    ],
+    "secondaryMuscles": [
+      "triceps",
+      "pectorals"
+    ]
+  },
+  "myfUsKf": {
+    "name": "Machine Seated Reverse Fly",
+    "targetMuscles": [
+      "deltoids"
+    ],
+    "secondaryMuscles": [
+      "trapezius",
+      "rhomboids"
+    ]
+  },
+  "BCGQ6J5": {
+    "name": "Cable Close-Grip Curl",
+    "targetMuscles": [
+      "biceps"
+    ],
+    "secondaryMuscles": [
+      "forearms"
+    ]
+  },
+  "WW95auq": {
+    "name": "cable kneeling crunch",
+    "targetMuscles": [
+      "abdominals"
+    ],
+    "secondaryMuscles": [
+      "obliques"
+    ]
   }
 }

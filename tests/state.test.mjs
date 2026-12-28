@@ -485,24 +485,35 @@ test('importData rechaza notes mal formado y acepta copias sin notes', () => {
   assert.deepEqual(importData(JSON.stringify(old), BASE).notes, {});
 });
 
-test('la rutina de euge es la de fede y pisa la que tenía (rev 1, lunes a viernes)', async () => {
+test('la rutina de euge es su plan de fuerza propio y pisa la de fede que tenía', async () => {
   const { ROUTINES } = await import('../js/routine.js');
   const { fede, euge } = ROUTINES;
-  // Lo que ya tenía cargado en el teléfono: su rutina anterior, todos los días en rev 1.
+  // Lo que ya tenía cargado en el teléfono: la rutina de fede, lunes a jueves en rev 3 o 2 y el
+  // viernes vacío en rev 2.
   const s = freshState(BASE_EXERCISES);
-  const vieja = {};
-  for (let wd = 1; wd <= 5; wd++) vieja[wd] = { rev: 1, name: `Día ${wd}`, items: [{ id: 'sentadilla', sets: 4, reps: 12 }] };
+  const vieja = { 5: { rev: 2, name: '', items: [] } };
+  for (const wd of [1, 2, 3, 4]) vieja[wd] = { ...fede[wd], rev: fede[wd].rev + 1 };
   applyRoutine(s, vieja);
   // Como en loadRoutine de app.js: solo los días con un rev más nuevo.
   const newer = Object.fromEntries(Object.entries(euge).filter(([wd, d]) => d.rev > (s.days[wd]?.rev || 0)));
   assert.deepEqual(applyRoutine(s, newer), [1, 2, 3, 4, 5]);
-  for (const wd of [1, 2, 3, 4]) {
-    assert.deepEqual(s.plan[wd], fede[wd].items.map((it) => it.id));
-    assert.ok(!/\(/.test(s.days[wd].name), s.days[wd].name);
+  // Todos los ejercicios existen en la biblioteca (applyRoutine salta los que no).
+  for (const wd of [1, 2, 4, 5]) {
+    assert.deepEqual(s.plan[wd], euge[wd].items.map((it) => it.id), `día ${wd}`);
+    assert.equal(Object.keys(s.days[wd].targets).length, euge[wd].items.length);
+    assert.match(s.days[wd].name, /^[AB][12] · /);
   }
-  assert.equal(s.days[2].name, 'Pull A + piernas livianas');
-  assert.deepEqual(s.plan[5], []);
-  assert.equal(s.days[5].name, '');
-  // Un cambio en la rutina de fede (rev más alto) le llega también a euge.
-  for (const wd of [1, 2, 3, 4]) assert.ok(euge[wd].rev > fede[wd].rev);
+  // Miércoles, sábado y domingo: descanso.
+  assert.deepEqual(s.plan[3], []);
+  assert.equal(s.days[3].name, '');
+  assert.ok(!euge[6] && !euge[7]);
+  // 70 % de las series en piernas, glúteos y abdomen.
+  const grupo = Object.fromEntries(BASE_EXERCISES.map((b) => [b.id, b.group]));
+  let baja = 0, total = 0;
+  for (const day of Object.values(euge)) for (const it of day.items) {
+    total += it.sets;
+    if (['Piernas', 'Core'].includes(grupo[it.id])) baja += it.sets;
+  }
+  assert.equal(Math.round((baja / total) * 100), 71);
+  assert.deepEqual(s.days[4].targets['zancada-atras'], { sets: 3, min: 10, max: 10, zone: 'Glúteo inferior · en Smith, 10 por pierna · descanso 2 min', superset: null });
 });
