@@ -23,6 +23,8 @@ const MIME = {
   '.jpeg': 'image/jpeg',
   '.woff2': 'font/woff2',
   '.txt': 'text/plain; charset=utf-8',
+  '.webp': 'image/webp',
+  '.bin': 'application/octet-stream',
 };
 
 function sendText(res, status, text) {

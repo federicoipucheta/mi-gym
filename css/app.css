@@ -34,6 +34,7 @@
   --ok-tint: #16262A;
   --bad-tint: #2A1D1F;
   --select: rgba(242, 239, 232, 0.07);
+  --stage-bg: radial-gradient(120% 90% at 50% 35%, #2A303C 0%, #1A1E26 55%, #12151C 100%);
 
   --font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
   --font-text: Inter, 'Segoe UI', system-ui, sans-serif;
@@ -582,14 +583,14 @@ textarea { min-height: 120px; resize: vertical; line-height: 1.45; }
 .partial .ex-progress-num { color: var(--accent); }
 .complete .ex-progress-num { color: var(--ok); }
 
-/* Miniatura de la animación (Hoy y Biblioteca). Los GIF tienen fondo blanco. */
+/* Miniatura del maniquí (Hoy y Biblioteca): imagen quieta de fondo transparente sobre oscuro. */
 .thumb {
   position: relative;
   flex: none;
   width: 76px;
   height: 76px;
   border-radius: 12px;
-  background: #FFFFFF;
+  background: var(--stage-bg);
   overflow: hidden;
   display: flex;
   align-items: center;
@@ -982,22 +983,35 @@ label.fig-empty { cursor: pointer; }
 .cues.bad .cue-n { background: var(--bad); }
 .cues li span:last-child { padding-top: 1px; overflow-wrap: anywhere; }
 
-/* Técnica con animación */
-.anim { display: flex; flex-direction: column; gap: 8px; }
-.anim-frame {
+/* Técnica con maniquí 3D */
+.anim { display: flex; flex-direction: column; gap: 10px; }
+.stage {
   position: relative;
   width: 100%;
-  aspect-ratio: 1 / 1;
-  background: #FFFFFF;
+  aspect-ratio: 1 / 1.05;
   border-radius: 18px;
   overflow: hidden;
+  background: var(--stage-bg);
+}
+.stage-gl { position: absolute; inset: 0; }
+.stage-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.stage-msg {
+  position: absolute;
+  inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--ink);
+  padding: 24px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 15px;
+  text-wrap: balance;
+  pointer-events: none;
 }
-.anim-frame img { width: 100%; height: 100%; object-fit: contain; }
-.anim-chip {
+/* Sin 3D: la miniatura quieta y el aviso abajo. */
+.stage-still { position: absolute; inset: 8% 8% 18%; width: 84%; height: 74%; object-fit: contain; }
+.stage-msg-error { inset: auto 0 0; padding: 0 20px 20px; color: var(--text); font-weight: 600; }
+.stage-hint {
   position: absolute;
   top: 12px;
   left: 12px;
@@ -1006,13 +1020,12 @@ label.fig-empty { cursor: pointer; }
   gap: 6px;
   padding: 6px 10px;
   border-radius: 999px;
-  background: rgba(18, 21, 28, 0.82);
+  background: rgba(18, 21, 28, 0.78);
   color: var(--text);
   font-size: 12px;
   font-weight: 600;
   pointer-events: none;
 }
-.anim-chip .icon { fill: currentColor; }
 .anim-full-btn {
   position: absolute;
   right: 10px;
@@ -1027,10 +1040,29 @@ label.fig-empty { cursor: pointer; }
   color: var(--text);
 }
 .anim-full-btn:active { background: var(--ink); }
-.anim-still { flex-direction: column; gap: 14px; padding: 24px; text-align: center; }
-.anim-still-icon { color: var(--steel); }
-.anim-play { background: var(--ink); color: var(--text); font-weight: 700; padding: 0 22px; }
-.anim-still-note { max-width: 240px; font-size: 13px; color: var(--line-strong); text-wrap: pretty; }
+.stage-controls { display: flex; flex-wrap: wrap; gap: 8px; }
+.stage-sep { flex-basis: 100%; height: 0; }
+.stage-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 0.12s ease, transform 0.12s ease, border-color 0.12s ease;
+}
+.stage-btn .icon { flex: none; fill: currentColor; }
+.stage-btn[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.stage-btn:active:not(:disabled) { transform: scale(0.96); }
 .anim-credit { font-size: 12px; color: var(--muted); }
 
 .card-title-lg {
@@ -1048,6 +1080,11 @@ label.fig-empty { cursor: pointer; }
 .muscle { border-radius: 999px; line-height: 1.25; }
 .muscle-main { padding: 8px 14px; background: var(--accent); color: var(--ink); font-size: 15px; font-weight: 700; }
 .muscle-sec { padding: 7px 13px; border: 1px solid var(--line-strong); font-size: 14px; font-weight: 500; }
+/* Chips que resaltan el músculo en el maniquí. */
+button.muscle { min-height: 44px; transition: transform 0.12s ease; }
+button.muscle[aria-pressed="true"] { outline: 2px solid var(--text); outline-offset: 2px; }
+button.muscle-sec[aria-pressed="true"] { border-color: var(--text); }
+button.muscle:active { transform: scale(0.96); }
 
 .cue-card {
   display: flex;
@@ -1084,7 +1121,7 @@ label.fig-empty { cursor: pointer; }
 .cue-text li::marker { color: var(--muted); font-variant-numeric: tabular-nums; }
 .cue-card .btn-quiet { color: var(--text); }
 
-/* Pantalla completa */
+/* Pantalla completa: el mismo canvas del escenario pasa acá. */
 .anim-overlay {
   position: fixed;
   inset: 0;
@@ -1093,22 +1130,25 @@ label.fig-empty { cursor: pointer; }
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 16px;
-  padding: calc(var(--safe-top) + 64px) calc(var(--safe-right) + 16px) calc(var(--safe-bottom) + 24px) calc(var(--safe-left) + 16px);
+  gap: 14px;
+  padding: calc(var(--safe-top) + 64px) calc(var(--safe-right) + 16px) calc(var(--safe-bottom) + 20px) calc(var(--safe-left) + 16px);
   background: #0A0C10;
   overscroll-behavior: contain;
   touch-action: manipulation;
   cursor: pointer;
 }
-.anim-overlay-frame {
-  width: min(100%, 720px, calc(100dvh - var(--safe-top) - var(--safe-bottom) - 140px));
-  aspect-ratio: 1 / 1;
-  background: #FFFFFF;
+.anim-overlay-stage {
+  position: relative;
+  flex: none;
+  width: min(100%, 720px, calc((100dvh - var(--safe-top) - var(--safe-bottom) - 200px) / 1.05));
+  aspect-ratio: 1 / 1.05;
   border-radius: 18px;
   overflow: hidden;
+  background: var(--stage-bg);
+  cursor: grab;
 }
-.anim-overlay-frame img { width: 100%; height: 100%; object-fit: contain; }
-.anim-overlay-hint { font-size: 14px; color: var(--muted); }
+.anim-overlay-controls { display: flex; gap: 8px; width: min(100%, 420px); cursor: default; }
+.anim-overlay-hint { font-size: 14px; color: var(--muted); text-align: center; }
 .anim-close {
   position: absolute;
   top: calc(var(--safe-top) + 12px);
@@ -1486,6 +1526,7 @@ textarea.note-text { min-height: 84px; resize: none; }
   .btn-accent:hover, .btn-danger:hover { filter: brightness(1.06); }
   .ex-card-link:hover, .lib-link:hover, .prog-row:hover { background: var(--raised); }
   .anim-full-btn:hover { background: var(--ink); }
+  .stage-btn:hover:not(:disabled) { background: var(--raised); }
   .anim-close:hover { background: var(--line); }
   .tab:hover { color: var(--text); }
   .tab[aria-current="page"]:hover { color: var(--accent); }
@@ -1502,5 +1543,6 @@ textarea.note-text { min-height: 84px; resize: none; }
     scroll-behavior: auto !important;
   }
   .btn:active:not(:disabled), .icon-btn:active:not(:disabled), .chip:active, .day:active,
-  .done-btn:active, .step-btn:active:not(:disabled) { transform: none; }
+  .done-btn:active, .step-btn:active:not(:disabled), .stage-btn:active:not(:disabled),
+  button.muscle:active { transform: none; }
 }

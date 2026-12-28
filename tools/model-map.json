@@ -1,0 +1,267 @@
+{
+  "sentadilla": {
+    "model": "barbell-squat",
+    "approx": false,
+    "reason": ""
+  },
+  "prensa": {
+    "model": "leg-press",
+    "approx": false,
+    "reason": ""
+  },
+  "zancadas": {
+    "model": "dumbbell-lunge",
+    "approx": false,
+    "reason": ""
+  },
+  "peso-muerto-rumano": {
+    "model": "romanian-deadlift",
+    "approx": false,
+    "reason": ""
+  },
+  "extension-cuadriceps": {
+    "model": "leg-extension",
+    "approx": false,
+    "reason": ""
+  },
+  "curl-femoral": {
+    "model": "lying-leg-curl",
+    "approx": false,
+    "reason": ""
+  },
+  "hip-thrust": {
+    "model": "barbell-hip-thrust",
+    "approx": false,
+    "reason": ""
+  },
+  "gemelos": {
+    "model": "machine-standing-calf-raise",
+    "approx": false,
+    "reason": ""
+  },
+  "sentadilla-bulgara": {
+    "model": "dumbbell-bulgarian-split-squat",
+    "approx": false,
+    "reason": ""
+  },
+  "banca": {
+    "model": "barbell-bench-press",
+    "approx": false,
+    "reason": ""
+  },
+  "press-inclinado": {
+    "model": "dumbbell-incline-bench-press",
+    "approx": false,
+    "reason": ""
+  },
+  "aperturas": {
+    "model": "dumbbell-fly",
+    "approx": false,
+    "reason": ""
+  },
+  "fondos": {
+    "model": "parallel-bar-dip",
+    "approx": false,
+    "reason": ""
+  },
+  "flexiones": {
+    "model": "push-up",
+    "approx": false,
+    "reason": ""
+  },
+  "peso-muerto": {
+    "model": "barbell-deadlift",
+    "approx": false,
+    "reason": ""
+  },
+  "remo-barra": {
+    "model": "barbell-row",
+    "approx": false,
+    "reason": ""
+  },
+  "dominadas": {
+    "model": "pull-up",
+    "approx": false,
+    "reason": ""
+  },
+  "jalon": {
+    "model": "cable-lat-pulldown",
+    "approx": false,
+    "reason": ""
+  },
+  "remo-mancuerna": {
+    "model": "dumbbell-one-arm-row",
+    "approx": false,
+    "reason": ""
+  },
+  "remo-polea": {
+    "model": "cable-seated-row",
+    "approx": false,
+    "reason": ""
+  },
+  "militar": {
+    "model": "barbell-military-press",
+    "approx": false,
+    "reason": ""
+  },
+  "elevaciones-laterales": {
+    "model": "dumbbell-lateral-raise",
+    "approx": false,
+    "reason": ""
+  },
+  "pajaros": {
+    "model": "dumbbell-reverse-fly",
+    "approx": false,
+    "reason": ""
+  },
+  "face-pull": {
+    "model": "cable-face-pull",
+    "approx": false,
+    "reason": ""
+  },
+  "curl-barra": {
+    "model": "barbell-curl",
+    "approx": false,
+    "reason": ""
+  },
+  "curl-martillo": {
+    "model": "dumbbell-hammer-curl",
+    "approx": false,
+    "reason": ""
+  },
+  "curl-mancuernas": {
+    "model": "dumbbell-biceps-curl",
+    "approx": false,
+    "reason": ""
+  },
+  "triceps-polea": {
+    "model": "rope-pushdown",
+    "approx": false,
+    "reason": ""
+  },
+  "triceps-sobre-cabeza": {
+    "model": "cable-rope-overhead-extension",
+    "approx": false,
+    "reason": ""
+  },
+  "press-frances": {
+    "model": "ez-bar-skullcrusher",
+    "approx": false,
+    "reason": ""
+  },
+  "fondos-banco": {
+    "model": "bench-dips",
+    "approx": false,
+    "reason": ""
+  },
+  "plancha": {
+    "model": "plank",
+    "approx": false,
+    "reason": ""
+  },
+  "elevacion-piernas": {
+    "model": "leg-raise",
+    "approx": false,
+    "reason": ""
+  },
+  "crunch": {
+    "model": "crunch",
+    "approx": false,
+    "reason": ""
+  },
+  "rueda-abdominal": {
+    "model": "ab-wheel-rollout",
+    "approx": false,
+    "reason": ""
+  },
+  "gemelos-sentado": {
+    "model": "seated-calf-raise",
+    "approx": false,
+    "reason": ""
+  },
+  "abduccion-cadera": {
+    "model": "machine-hip-abduction",
+    "approx": false,
+    "reason": ""
+  },
+  "aduccion-cadera": {
+    "model": "machine-hip-adduction",
+    "approx": false,
+    "reason": ""
+  },
+  "press-inclinado-maquina": {
+    "model": "machine-incline-chest-press",
+    "approx": false,
+    "reason": ""
+  },
+  "pec-deck": {
+    "model": "machine-fly",
+    "approx": false,
+    "reason": ""
+  },
+  "declinado-o-fondos": {
+    "model": "barbell-decline-press",
+    "approx": false,
+    "reason": ""
+  },
+  "press-declinado-maquina": {
+    "model": "machine-decline-press",
+    "approx": false,
+    "reason": ""
+  },
+  "cruce-poleas-alto-bajo": {
+    "model": "cable-high-crossover",
+    "approx": false,
+    "reason": ""
+  },
+  "dominadas-o-jalon": {
+    "model": "pull-up",
+    "approx": false,
+    "reason": ""
+  },
+  "pullover-polea": {
+    "model": "cable-straight-arm-pulldown",
+    "approx": false,
+    "reason": ""
+  },
+  "remo-barra-o-t": {
+    "model": "barbell-row",
+    "approx": false,
+    "reason": ""
+  },
+  "remo-maquina-pecho": {
+    "model": "machine-row",
+    "approx": true,
+    "reason": "Remo sentado en máquina de palanca (machine-row): el catálogo no tiene el remo sentado con almohadilla de pecho; el único con pecho apoyado es un remo T acostado, más distinto."
+  },
+  "militar-mancuernas": {
+    "model": "dumbbell-shoulder-press",
+    "approx": false,
+    "reason": ""
+  },
+  "laterales-polea": {
+    "model": "cable-single-lateral-raise",
+    "approx": false,
+    "reason": ""
+  },
+  "curl-inclinado": {
+    "model": "dumbbell-incline-curl",
+    "approx": false,
+    "reason": ""
+  },
+  "curl-predicador": {
+    "model": "ez-bar-preacher-curl",
+    "approx": false,
+    "reason": ""
+  },
+  "elevacion-rodillas": {
+    "model": "hanging-knee-raise",
+    "approx": false,
+    "reason": ""
+  },
+  "pallof": {
+    "model": "pallof-press",
+    "approx": false,
+    "reason": ""
+  }
+}
